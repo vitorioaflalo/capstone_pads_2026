@@ -1,0 +1,103 @@
+cenario,id_ativo,ppp,Parceria,cluster_completo,cluster_cenario_alinhado
+Sem_Top1_PC1,27,Centro Cultural da Penha,Polos Gastronômicos,2,0
+Sem_Top1_PC1,30,Centro Cultural Vila Itororó,Polos Gastronômicos,2,3
+Sem_Top2_PC1,8,Cemitério da Penha,Cemitérios - Bloco 4,2,3
+Sem_Top2_PC1,27,Centro Cultural da Penha,Polos Gastronômicos,2,3
+Sem_Top2_PC1,30,Centro Cultural Vila Itororó,Polos Gastronômicos,2,3
+Sem_Top2_PC1,32,CEU Artur Alvim,CEUs MROSC,0,3
+Sem_Top2_PC1,46,CEU Parque Novo Mundo,CEUs MROSC,1,0
+Sem_Top2_PC1,60,Parada 14 Bis (Sistema de Elevadores),Terminal - Bloco Sul,2,3
+Sem_Top2_PC1,82,Terminal Grajaú,Terminal - Bloco Sul,0,3
+Sem_Top2_PC1,86,Terminal Itaquera II,Terminal - Bloco Leste,0,3
+Sem_Top2_PC1,98,Terminal Sacomã,Terminal - Bloco Leste,0,3
+Sem_Top2_PC1,100,Terminal São Mateus,Terminal - Bloco Leste,0,3
+Sem_Top2_PC1,102,Terminal Sapopemba,Terminal - Bloco Leste,0,3
+Sem_Top3_PC1,8,Cemitério da Penha,Cemitérios - Bloco 4,2,3
+Sem_Top3_PC1,16,Cemitério de Tremembé,Cemitérios - Bloco 1,0,2
+Sem_Top3_PC1,24,Cemitério Vila Formosa I,Cemitérios - Bloco 1,0,3
+Sem_Top3_PC1,25,Cemitério Vila Formosa II,Cemitérios - Bloco 1,0,2
+Sem_Top3_PC1,26,Cemitério Vila Nova Cachoeirinha,Cemitérios - Bloco 2,0,3
+Sem_Top3_PC1,27,Centro Cultural da Penha,Polos Gastronômicos,2,3
+Sem_Top3_PC1,30,Centro Cultural Vila Itororó,Polos Gastronômicos,2,3
+Sem_Top3_PC1,32,CEU Artur Alvim,CEUs MROSC,0,3
+Sem_Top3_PC1,36,CEU Cidade Líder,1º Lote de CEUs PPP,0,3
+Sem_Top3_PC1,39,CEU Freguesia do Ó,CEUs MROSC,0,3
+Sem_Top3_PC1,49,CEU São Miguel,CEUs MROSC,0,3
+Sem_Top3_PC1,60,Parada 14 Bis (Sistema de Elevadores),Terminal - Bloco Sul,2,3
+Sem_Top3_PC1,76,Terminal Cachoeirinha,Terminal - Bloco Noroeste,0,3
+Sem_Top3_PC1,79,Terminal Casa Verde,Terminal - Bloco Noroeste,0,3
+Sem_Top3_PC1,86,Terminal Itaquera II,Terminal - Bloco Leste,0,3
+Sem_Top3_PC1,89,Terminal João Dias,Terminal - Bloco Sul,2,1
+Sem_Top3_PC1,101,Terminal São Miguel,Terminal - Bloco Leste,0,1
+Sem_Pilar_Socioeconomico,6,Cemitério da Freguesia do Ó,Cemitérios - Bloco 4,2,0
+Sem_Pilar_Socioeconomico,7,Cemitério da Lapa,Cemitérios - Bloco 3,2,1
+Sem_Pilar_Socioeconomico,11,Cemitério da Vila Mariana,Cemitérios - Bloco 1,2,0
+Sem_Pilar_Socioeconomico,12,Cemitério de Itaquera,Cemitérios - Bloco 4,0,1
+Sem_Pilar_Socioeconomico,14,Cemitério de Santana,Cemitérios - Bloco 1,2,0
+Sem_Pilar_Socioeconomico,16,Cemitério de Tremembé,Cemitérios - Bloco 1,0,1
+Sem_Pilar_Socioeconomico,18,Cemitério do Campo Grande,Cemitérios - Bloco 3,2,1
+Sem_Pilar_Socioeconomico,25,Cemitério Vila Formosa II,Cemitérios - Bloco 1,0,1
+Sem_Pilar_Socioeconomico,31,Centro TEA,Centro TEA,1,2
+Sem_Pilar_Socioeconomico,38,CEU Ermelino Matarazzo,1º Lote de CEUs PPP,0,2
+Sem_Pilar_Socioeconomico,49,CEU São Miguel,CEUs MROSC,0,2
+Sem_Pilar_Socioeconomico,51,CEU Tremembé,CEUs MROSC,0,1
+Sem_Pilar_Socioeconomico,66,Parque Jacintho Alberto,1º Lote de Parques,2,1
+Sem_Pilar_Socioeconomico,82,Terminal Grajaú,Terminal - Bloco Sul,0,2
+Sem_Pilar_Socioeconomico,83,Terminal Guarapiranga,Terminal - Bloco Sul,0,2
+Sem_Pilar_Socioeconomico,86,Terminal Itaquera II,Terminal - Bloco Leste,0,2
+Sem_Pilar_Socioeconomico,94,Terminal Penha,Terminal - Bloco Leste,0,2
+Sem_Pilar_Socioeconomico,98,Terminal Sacomã,Terminal - Bloco Leste,0,2
+Sem_Pilar_Socioeconomico,100,Terminal São Mateus,Terminal - Bloco Leste,0,2
+Sem_Pilar_Socioeconomico,101,Terminal São Miguel,Terminal - Bloco Leste,0,2
+Sem_Pilar_Socioeconomico,102,Terminal Sapopemba,Terminal - Bloco Leste,0,2
+Sem_Pilar_Socioeconomico,103,Terminal Vila Carrão,Terminal - Bloco Leste,2,1
+Sem_Pilar_Comercio_Cultura,8,Cemitério da Penha,Cemitérios - Bloco 4,2,3
+Sem_Pilar_Comercio_Cultura,27,Centro Cultural da Penha,Polos Gastronômicos,2,3
+Sem_Pilar_Comercio_Cultura,30,Centro Cultural Vila Itororó,Polos Gastronômicos,2,3
+Sem_Pilar_Comercio_Cultura,32,CEU Artur Alvim,CEUs MROSC,0,3
+Sem_Pilar_Comercio_Cultura,46,CEU Parque Novo Mundo,CEUs MROSC,1,0
+Sem_Pilar_Comercio_Cultura,60,Parada 14 Bis (Sistema de Elevadores),Terminal - Bloco Sul,2,3
+Sem_Pilar_Comercio_Cultura,82,Terminal Grajaú,Terminal - Bloco Sul,0,3
+Sem_Pilar_Comercio_Cultura,86,Terminal Itaquera II,Terminal - Bloco Leste,0,3
+Sem_Pilar_Comercio_Cultura,98,Terminal Sacomã,Terminal - Bloco Leste,0,3
+Sem_Pilar_Comercio_Cultura,100,Terminal São Mateus,Terminal - Bloco Leste,0,3
+Sem_Pilar_Comercio_Cultura,102,Terminal Sapopemba,Terminal - Bloco Leste,0,3
+Sem_Pilar_Mobilidade,6,Cemitério da Freguesia do Ó,Cemitérios - Bloco 4,2,1
+Sem_Pilar_Mobilidade,8,Cemitério da Penha,Cemitérios - Bloco 4,2,1
+Sem_Pilar_Mobilidade,12,Cemitério de Itaquera,Cemitérios - Bloco 4,0,1
+Sem_Pilar_Mobilidade,13,Cemitério de Parelheiros,Cemitérios - Bloco 3,1,0
+Sem_Pilar_Mobilidade,16,Cemitério de Tremembé,Cemitérios - Bloco 1,0,1
+Sem_Pilar_Mobilidade,18,Cemitério do Campo Grande,Cemitérios - Bloco 3,2,1
+Sem_Pilar_Mobilidade,23,Cemitério São Pedro,Cemitérios - Bloco 4,2,1
+Sem_Pilar_Mobilidade,24,Cemitério Vila Formosa I,Cemitérios - Bloco 1,0,1
+Sem_Pilar_Mobilidade,25,Cemitério Vila Formosa II,Cemitérios - Bloco 1,0,1
+Sem_Pilar_Mobilidade,27,Centro Cultural da Penha,Polos Gastronômicos,2,1
+Sem_Pilar_Mobilidade,36,CEU Cidade Líder,1º Lote de CEUs PPP,0,1
+Sem_Pilar_Mobilidade,39,CEU Freguesia do Ó,CEUs MROSC,0,1
+Sem_Pilar_Mobilidade,40,CEU Grajaú,1º Lote de CEUs PPP,1,0
+Sem_Pilar_Mobilidade,42,CEU Jardim Campinas,2º Lote de CEUs PPP,1,0
+Sem_Pilar_Mobilidade,46,CEU Parque Novo Mundo,CEUs MROSC,1,0
+Sem_Pilar_Mobilidade,49,CEU São Miguel,CEUs MROSC,0,1
+Sem_Pilar_Mobilidade,51,CEU Tremembé,CEUs MROSC,0,1
+Sem_Pilar_Mobilidade,52,CEU Vila Alpina,CEUs MROSC,2,1
+Sem_Pilar_Mobilidade,53,CEU Vila Gilda,2º Lote de CEUs PPP,1,0
+Sem_Pilar_Mobilidade,55,Crematório da Vila Alpina,Cemitérios - Bloco 4,2,1
+Sem_Pilar_Mobilidade,60,Parada 14 Bis (Sistema de Elevadores),Terminal - Bloco Sul,2,3
+Sem_Pilar_Mobilidade,65,Parque Eucaliptos,1º Lote de Parques,0,1
+Sem_Pilar_Mobilidade,66,Parque Jacintho Alberto,1º Lote de Parques,2,1
+Sem_Pilar_Mobilidade,67,Parque Jardim da Felicidade,1º Lote de Parques,2,1
+Sem_Pilar_Mobilidade,74,Terminal Aricanduva,Terminal - Bloco Leste,2,1
+Sem_Pilar_Mobilidade,76,Terminal Cachoeirinha,Terminal - Bloco Noroeste,0,1
+Sem_Pilar_Mobilidade,77,Terminal Campo Limpo,Terminal - Bloco Noroeste,0,1
+Sem_Pilar_Mobilidade,79,Terminal Casa Verde,Terminal - Bloco Noroeste,0,1
+Sem_Pilar_Mobilidade,81,Terminal Estação Varginha,Terminal - Bloco Sul,1,0
+Sem_Pilar_Mobilidade,84,Terminal Hidroviário Cantinho do Céu,Terminal - Bloco Sul,1,0
+Sem_Pilar_Mobilidade,85,Terminal Hidroviário Mar Paulista,Terminal - Bloco Sul,1,0
+Sem_Pilar_Mobilidade,86,Terminal Itaquera II,Terminal - Bloco Leste,0,1
+Sem_Pilar_Mobilidade,89,Terminal João Dias,Terminal - Bloco Sul,2,1
+Sem_Pilar_Mobilidade,92,Terminal Parelheiros,Terminal - Bloco Sul,1,0
+Sem_Pilar_Mobilidade,94,Terminal Penha,Terminal - Bloco Leste,0,1
+Sem_Pilar_Mobilidade,96,Terminal Pirituba,Terminal - Bloco Noroeste,2,1
+Sem_Pilar_Mobilidade,101,Terminal São Miguel,Terminal - Bloco Leste,0,1
+Sem_Pilar_Mobilidade,103,Terminal Vila Carrão,Terminal - Bloco Leste,2,1
+Sem_Pilar_Mobilidade,104,Terminal Vila Prudente,Terminal - Bloco Leste,2,1

@@ -1,0 +1,59 @@
+test_kmedoids_retorna_ancoras_validas (test_ml_pipeline.TestDomainTransformV2.test_kmedoids_retorna_ancoras_validas) ... ok
+test_onibus_fora_de_log1p_e_skew_controlado (test_ml_pipeline.TestDomainTransformV2.test_onibus_fora_de_log1p_e_skew_controlado) ... ok
+test_transformacao_monotonica_e_nao_negativa (test_ml_pipeline.TestDomainTransformV2.test_transformacao_monotonica_e_nao_negativa) ... ok
+test_deduplicacao_espacial_e_vif_controlado (test_ml_pipeline.TestMLPipeline.test_deduplicacao_espacial_e_vif_controlado) ... ok
+test_detector_ood_identifica_ponto_extremo (test_ml_pipeline.TestMLPipeline.test_detector_ood_identifica_ponto_extremo) ... ok
+test_modelos_serializados_existem_e_carregam (test_ml_pipeline.TestMLPipeline.test_modelos_serializados_existem_e_carregam) ... ok
+test_pca_variancia_e_hopkins_corrigido (test_ml_pipeline.TestMLPipeline.test_pca_variancia_e_hopkins_corrigido) ... ok
+test_produto1_clusterizado_e_probabilidades_gmm (test_ml_pipeline.TestMLPipeline.test_produto1_clusterizado_e_probabilidades_gmm) ... ok
+test_sem_saturacao_assintotica_na_extrapolacao (test_ml_pipeline.TestMLPipeline.test_sem_saturacao_assintotica_na_extrapolacao) ... ok
+test_conteudo_do_bundle (test_ml_pipeline.TestModelBundle.test_conteudo_do_bundle) ... ok
+test_inferencia_ponta_a_ponta_reproduz_carteira (test_ml_pipeline.TestModelBundle.test_inferencia_ponta_a_ponta_reproduz_carteira) ... ok
+test_inferencia_status_ood_e_vizinhos_ordenados (test_ml_pipeline.TestModelBundle.test_inferencia_status_ood_e_vizinhos_ordenados) ... ok
+test_nomes_semanticos_unicos_e_coerentes_com_bundle (test_ml_pipeline.TestModelBundle.test_nomes_semanticos_unicos_e_coerentes_com_bundle) ... ok
+C:\Users\vitorio.aflalo\OneDrive - SP PARCERIAS\Área de Trabalho\ESTUDO\INSPER\CAPSTONE\APLICACAO\src\features\calcular_bacias_spp.py:119: DeprecationWarning: The 'unary_union' attribute is deprecated, use the 'union_all()' method instead.
+  "sp_union": gdf_setores.geometry.unary_union,
+test_filtro_defensivo_operando (test_spatial_pipeline.TestParidadePontoUnico.test_filtro_defensivo_operando) ... ok
+test_paridade_exata_com_batch (test_spatial_pipeline.TestParidadePontoUnico.test_paridade_exata_com_batch) ... C:\Users\vitorio.aflalo\OneDrive - SP PARCERIAS\Área de Trabalho\ESTUDO\INSPER\CAPSTONE\APLICACAO\src\features\calcular_bacias_spp.py:342: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  .apply(_calc_stats)
+C:\Users\vitorio.aflalo\OneDrive - SP PARCERIAS\Área de Trabalho\ESTUDO\INSPER\CAPSTONE\APLICACAO\src\features\calcular_bacias_spp.py:342: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  .apply(_calc_stats)
+C:\Users\vitorio.aflalo\OneDrive - SP PARCERIAS\Área de Trabalho\ESTUDO\INSPER\CAPSTONE\APLICACAO\src\features\calcular_bacias_spp.py:342: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  .apply(_calc_stats)
+C:\Users\vitorio.aflalo\OneDrive - SP PARCERIAS\Área de Trabalho\ESTUDO\INSPER\CAPSTONE\APLICACAO\src\features\calcular_bacias_spp.py:342: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  .apply(_calc_stats)
+C:\Users\vitorio.aflalo\OneDrive - SP PARCERIAS\Área de Trabalho\ESTUDO\INSPER\CAPSTONE\APLICACAO\src\features\calcular_bacias_spp.py:342: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  .apply(_calc_stats)
+C:\Users\vitorio.aflalo\OneDrive - SP PARCERIAS\Área de Trabalho\ESTUDO\INSPER\CAPSTONE\APLICACAO\src\features\calcular_bacias_spp.py:342: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  .apply(_calc_stats)
+ok
+test_artefatos_espaciais_existem (test_spatial_pipeline.TestSpatialPipeline.test_artefatos_espaciais_existem) ... ok
+test_compute_commercial_ratio_overlay_por_area (test_spatial_pipeline.TestSpatialPipeline.test_compute_commercial_ratio_overlay_por_area) ... ok
+test_consistencia_areas_e_denominadores (test_spatial_pipeline.TestSpatialPipeline.test_consistencia_areas_e_denominadores) ... ok
+test_crs_e_completude_bacias (test_spatial_pipeline.TestSpatialPipeline.test_crs_e_completude_bacias) ... ok
+test_deduplicacao_pontos_espaciais (test_spatial_pipeline.TestSpatialPipeline.test_deduplicacao_pontos_espaciais) ... ok
+test_neutralizacao_endogeneidade_terminais (test_spatial_pipeline.TestSpatialPipeline.test_neutralizacao_endogeneidade_terminais) ... ok
+test_proporcoes_no_intervalo_unitario (test_spatial_pipeline.TestSpatialPipeline.test_proporcoes_no_intervalo_unitario) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 45.417s
+
+OK
+-> [2/6] Gerando geometrias das bacias de demanda (Walk Distance = 1000.0m)...
+-> [3/6] Realizando overlay espacial e interpolação proporcional com Censo 2022 e IPVS...
+-> [4/6] Agregando camadas de transporte, uso do solo, IPTU 2026 e cultura...
+-> [2/6] Gerando geometrias das bacias de demanda (Walk Distance = 1000.0m)...
+-> [3/6] Realizando overlay espacial e interpolação proporcional com Censo 2022 e IPVS...
+-> [4/6] Agregando camadas de transporte, uso do solo, IPTU 2026 e cultura...
+-> [2/6] Gerando geometrias das bacias de demanda (Walk Distance = 1000.0m)...
+-> [3/6] Realizando overlay espacial e interpolação proporcional com Censo 2022 e IPVS...
+-> [4/6] Agregando camadas de transporte, uso do solo, IPTU 2026 e cultura...
+-> [2/6] Gerando geometrias das bacias de demanda (Walk Distance = 1000.0m)...
+-> [3/6] Realizando overlay espacial e interpolação proporcional com Censo 2022 e IPVS...
+-> [4/6] Agregando camadas de transporte, uso do solo, IPTU 2026 e cultura...
+-> [2/6] Gerando geometrias das bacias de demanda (Walk Distance = 1000.0m)...
+-> [3/6] Realizando overlay espacial e interpolação proporcional com Censo 2022 e IPVS...
+-> [4/6] Agregando camadas de transporte, uso do solo, IPTU 2026 e cultura...
+-> [2/6] Gerando geometrias das bacias de demanda (Walk Distance = 1000.0m)...
+-> [3/6] Realizando overlay espacial e interpolação proporcional com Censo 2022 e IPVS...
+-> [4/6] Agregando camadas de transporte, uso do solo, IPTU 2026 e cultura...

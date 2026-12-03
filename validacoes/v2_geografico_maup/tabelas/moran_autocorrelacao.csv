@@ -1,0 +1,11 @@
+variavel,tipo,I_moran,E_I,p_perm
+PC1,PC,0.7523,-0.0096,0.001
+PC2,PC,0.5245,-0.0096,0.001
+PC3,PC,0.4638,-0.0096,0.001
+densidade_demografica_hab_km2,feature (transformada+Z),0.3528,-0.0096,0.001
+renda_media_15min,feature (transformada+Z),0.7465,-0.0096,0.001
+prop_pop_alta_vulnerabilidade_15min,feature (transformada+Z),0.6142,-0.0096,0.001
+dist_estacao_alta_cap_m,feature (transformada+Z),0.3213,-0.0096,0.001
+densidade_pontos_onibus_km2,feature (transformada+Z),0.5526,-0.0096,0.001
+prop_area_con_comercial_iptu_15min,feature (transformada+Z),0.7131,-0.0096,0.001
+densidade_equip_cultura_km2,feature (transformada+Z),0.8209,-0.0096,0.001

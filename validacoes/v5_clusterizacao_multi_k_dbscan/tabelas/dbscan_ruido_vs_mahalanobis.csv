@@ -1,0 +1,17 @@
+id_ativo,ppp,Parceria,cluster_kmeans_k4,dbscan_best_pca3d_label,hdbscan_mcs5_pca3d_label,mahalanobis_d2,mahalanobis_p_val,status_ood
+71,Terminal Água Espraiada,Terminal - Bloco Sul,2,0,0,25.768,0.00055,FORA_DO_DOMINIO
+20,Cemitério Dom Bosco,Cemitérios - Bloco 2,1,0,-1,16.892,0.01811,DENTRO_DO_DOMINIO
+60,Parada 14 Bis (Sistema de Elevadores),Terminal - Bloco Sul,2,-1,0,16.463,0.0212,DENTRO_DO_DOMINIO
+84,Terminal Hidroviário Cantinho do Céu,Terminal - Bloco Sul,1,-1,-1,14.17,0.04824,DENTRO_DO_DOMINIO
+92,Terminal Parelheiros,Terminal - Bloco Sul,1,-1,-1,13.207,0.06722,DENTRO_DO_DOMINIO
+13,Cemitério de Parelheiros,Cemitérios - Bloco 3,1,-1,-1,13.122,0.06919,DENTRO_DO_DOMINIO
+3,Biblioteca Mário de Andrade,Polos Gastronômicos,3,-1,1,12.25,0.09264,DENTRO_DO_DOMINIO
+72,Terminal Amaral Gurgel,Terminal - Bloco Noroeste,3,-1,-1,10.6,0.15702,DENTRO_DO_DOMINIO
+53,CEU Vila Gilda,2º Lote de CEUs PPP,1,-1,-1,10.281,0.17322,DENTRO_DO_DOMINIO
+75,Terminal Bandeira,Terminal - Bloco Sul,3,-1,1,9.931,0.19252,DENTRO_DO_DOMINIO
+40,CEU Grajaú,1º Lote de CEUs PPP,1,-1,0,9.131,0.2434,DENTRO_DO_DOMINIO
+31,Centro TEA,Centro TEA,1,-1,-1,8.97,0.25483,DENTRO_DO_DOMINIO
+95,Terminal Pinheiros,Terminal - Bloco Noroeste,2,-1,0,7.802,0.35035,DENTRO_DO_DOMINIO
+54,Complexo do Anhembi,Complexo do Anhembi,1,-1,-1,6.772,0.45295,DENTRO_DO_DOMINIO
+97,Terminal Princesa isabel,Terminal - Bloco Noroeste,3,-1,1,6.121,0.52572,DENTRO_DO_DOMINIO
+106,Esplanada da Liberdade,Esplanada da Liberdade,3,-1,1,5.47,0.60277,DENTRO_DO_DOMINIO

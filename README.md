@@ -1,251 +1,260 @@
-# São Paulo Parcerias (SPP) - Inteligência Espacial e Vocação Territorial
+# Caracterização Territorial da Carteira da São Paulo Parcerias (SPP)
 
-Este projeto desenvolve uma metodologia de **Aprendizado Não Supervisionado** baseada na malha territorial de **Setores Censitários (IBGE / SEADE)** e camadas urbanas (**GeoSampa / SPTrans**) para tipificar e caracterizar equipamentos públicos da carteira da **São Paulo Parcerias (SPP)** (parques, mercados, terminais, CEUs) segundo a **vocação socioeconômica, demográfica e urbana do território** onde estão inseridos.
+Projeto de Trabalho de Conclusão de Curso (Capstone — Insper) voltado à caracterização quantitativa do entorno urbano de ativos públicos geridos ou estruturados pela **São Paulo Parcerias (SPP)**, utilizando dados geoespaciais públicos de São Paulo e técnicas de Aprendizado Não Supervisionado (PCA, K-Means, GMM e K-Medoids).
+
+**Catálogo visual de gráficos, tabelas e arquivos gerados:** [`OUTPUTS.md`](OUTPUTS.md)  
+**Documentação completa das validações metodológicas (V1 a V7):** [`validacoes/README.md`](validacoes/README.md)
 
 ---
 
-## 1. Estrutura do Repositório
+## 1. Contexto e Objetivo
+
+A **São Paulo Parcerias (SPP)** estrutura projetos de concessões e Parcerias Público-Privadas (PPPs) para a Prefeitura de São Paulo. A carteira analisada neste projeto contém **106 equipamentos públicos** distribuídos em **24 parcerias** (36 terminais de ônibus, 22 CEUs, 22 cemitérios, 13 equipamentos culturais/outros, 10 parques e 3 mercados municipais).
+
+O projeto tem como objetivo fornecer subsídio quantitativo e um diagnóstico territorial padronizado para apoiar a equipe da SPP na análise de ativos existentes e de novas áreas em estudo, sintetizando as condições socioeconômicas, demográficas, de mobilidade e de uso do solo do entorno imediato. Como equipamentos de mesma tipologia física (por exemplo, dois terminais de ônibus ou dois cemitérios) podem estar inseridos em contextos urbanos distintos, a caracterização do território complementa a análise técnica de cada projeto.
+
+O projeto estrutura-se em duas frentes:
+1. **Produto 1 — Diagnóstico Territorial da Carteira Atual:** extração de indicadores do entorno de 15 minutos a pé para os 106 ativos da carteira e agrupamento em perfis territoriais objetivos.
+2. **Produto 2 — Motor de Inferência (para aplicação Streamlit):** função unitária que recebe a coordenada de um novo terreno (`latitude`, `longitude` e área opcional), calcula os indicadores do entorno com a mesma metodologia do lote e retorna o grupo territorial, as probabilidades de pertencimento, os 3 ativos reais da carteira mais semelhantes e o diagnóstico de extrapolação (*Out-of-Distribution*).
+
+---
+
+## 2. Bases de Dados Utilizadas
+
+Todas as camadas espaciais são padronizadas no sistema de coordenadas métricas oficial do Município de São Paulo: **SIRGAS 2000 / UTM Zone 23S (`EPSG:31983`)**, permitindo cálculos diretos de distância em metros e área em $\text{m}^2$.
+
+| Fonte | Base | Escopo / Granularidade | Uso no Projeto |
+| :--- | :--- | :--- | :--- |
+| **SPP** | `parcerias_lat_long.xlsx` | 106 ativos (24 parcerias) | Coordenadas, área declarada e metadados contratuais (`ppp_modali`, `ppp_invest`) |
+| **IBGE (2022)** | Censo Demográfico 2022 | 27.301 setores censitários (SP) | População residente e rendimento médio nominal do responsável |
+| **SEADE (2022)** | IPVS 2022 (`IPVS_2022.shp`) | 27.301 setores censitários (SP) | Classificação de vulnerabilidade social (grupos 1 a 6) e malha oficial de SP |
+| **Prefeitura SP (2026)** | Cadastro Imobiliário Fiscal (`IPTU_2026.csv`) | 3.920.972 imóveis agregados em 46.120 quadras fiscais (`cd_setor_q`) | Proporção de área construída comercial/serviços e valor venal do $\text{m}^2$ de terreno |
+| **GeoSampa** | Metrô e Trem (`estacao_metro_v2`, `estacao_trem_v2`) | Estações com filtro `tx_situaca == 'OPERANDO'` | Distância métrica até a estação sobre trilhos mais próxima |
+| **GeoSampa / SPTrans** | Paradas de Ônibus (`ponto_onibus.shp`) | Pontos de parada municipais | Densidade de paradas de ônibus no entorno (após deduplicação espacial) |
+| **GeoSampa** | Cultura (`bibliotecas`, `museus`, `espacos_culturais`) | Equipamentos culturais públicos | Densidade de oferta cultural no entorno |
+| **GeoSampa** | Quadras Fiscais (`uso_predominante_solo_2021_simples.shp`) | 45.772 quadras fiscais (match de 99,6% com IPTU 2026) | Base poligonal para agregação do IPTU 2026 nas bacias |
+
+---
+
+## 3. Metodologia Espacial e Premissas
+
+### 3.1. Bacia de Demanda de 15 Minutos ($D_{\text{walk}} = 1.000\text{ m}$)
+Para caracterizar o entorno imediato acessível a pé, adota-se uma caminhada de 15 minutos a velocidade urbana média de $4,8\text{ km/h}$ ($1.200\text{ m}$ na malha viária). Aplicando um fator de sinuosidade viária de $1,2$, obtém-se o raio euclidiano calibrado de **$1.000\text{ m}$**.
+
+O teste de sensibilidade ao raio (*Modifiable Areal Unit Problem* — MAUP, em [`validacoes/v2_geografico_maup/`](validacoes/v2_geografico_maup/resumo_v2_geografico.md)) avaliou raios de $500\text{ m}$, $800\text{ m}$, $1.000\text{ m}$ e $1.500\text{ m}$:
+* A estrutura fatorial do PCA manteve **congruência de Tucker** $\ge 0,97$ em todos os raios. A congruência de Tucker ($\phi$, entre $0$ e $1$) mede o cosseno do ângulo entre dois vetores de cargas (*loadings*) do PCA; valores acima de $0,95$ indicam que os eixos fatoriais representam essencialmente a mesma estrutura estatística.
+* Os clusters permaneceram estáveis entre $800\text{ m}$ (`ARI = 0,932`, 3 ativos trocados) e $1.500\text{ m}$ (`ARI = 0,802`, 8 ativos trocados), mas degradaram em $500\text{ m}$ (`ARI = 0,338`, Silhueta `0,255`, 40 ativos trocados), indicando que $1.000\text{ m}$ situa-se em uma faixa espacial estável.
+
+### 3.2. Tratamento de Grandes Glebas (Geometria em Anel)
+Para equipamentos compactos, o ponto central representa adequadamente a localização do acesso. Em grandes terrenos (como o Parque do Ibirapuera, com $1,12\text{ milhão de m}^2$, ou grandes cemitérios), um círculo de $1.000\text{ m}$ a partir do centróide cobriria em grande parte o interior desabitado do próprio equipamento.
+
+Para corrigir esse efeito mantendo compatibilidade com entradas pontuais:
+* Calcula-se o raio equivalente do terreno: $R_{\text{offset}} = \sqrt{\text{Área Declarada}/\pi}$.
+* Quando $R_{\text{offset}} > 30\text{ m}$, projeta-se o limite externo em $R_{\text{offset}} + 1.000\text{ m}$ e subtrai-se o miolo interno ($R_{\text{offset}}$), formando um polígono anelar que mede o entorno a partir da borda do terreno.
+* Quando $R_{\text{offset}} \le 30\text{ m}$ (ou área não informada, caso de 2 ativos da carteira), adota-se o círculo de $1.000\text{ m}$.
+* A distância até a estação de metrô/trem mais próxima desconta o raio interno: $D_{\text{borda}} = \max(0,\; D_{\text{centróide}} - R_{\text{offset}})$.
+
+### 3.3. Interpolação por Área, Sigilo Estatístico e Divisa Municipal
+* **Interpolação proporcional por área (*Area-Weighted Overlay*):** como os setores censitários não coincidem com o contorno das bacias, a população e a área construída de cada setor ou quadra são ponderadas pela fração exata de área que intersecta a bacia ($f_{i,k} = \text{Área}(i \cap k) / \text{Área}(i)$).
+* **Sigilo estatístico do IBGE (`"X"` / `NaN`):** setores com contagens muito baixas têm atributos omitidos pelo IBGE. Toda média ou proporção censitária utiliza no denominador apenas a população dos setores com valor válido naquela variável específica.
+* **Efeito de divisa municipal:** bacias próximas aos limites da capital (5 ativos têm entre 56,6% e 76,0% da bacia dentro de São Paulo, como *Terminal Campo Limpo* e *Cemitério Dom Bosco*) têm parte da geometria projetada sobre municípios vizinhos sem polígonos na base municipal. Todas as densidades dividem as contagens estritamente pela área efetivamente coberta em São Paulo (`area_coberta_sp_km2` ou `area_entorno_estrito_sp_km2`), evitando subestimação artificial.
+
+### 3.4. Prevenção de Endogeneidade (Ônibus e Cultura) e Deduplicação Espacial
+Como 36 dos 106 ativos são terminais de ônibus — cujas baias internas aparecem registradas como dezenas de pontos individuais no shapefile da SPTrans (até 48 pontos em um raio de $100\text{ m}$) — contar paradas brutas dentro do próprio lote mediria o equipamento construído em vez da oferta do entorno.
+* **Deduplicação espacial de pontos de ônibus:** consiste em agrupar todos os pontos de parada situados a menos de $35\text{ m}$ entre si (via grafo de componentes conexos sobre árvore espacial `cKDTree`) e substituí-los por um único ponto no centróide do grupo. Dessa forma, 20 ou 48 baias internas de um terminal (ou paradas gêmeas na mesma esquina) passam a contar como uma única unidade espacial em vez de dezenas de paradas independentes.
+* **Recorte no anel de entorno estrito:** as densidades de paradas de ônibus e de equipamentos culturais são contabilizadas no anel externo excluindo o núcleo do próprio ativo ($\max(R_{\text{offset}}, 30\text{ m})$) e divididas pela área efetiva desse mesmo anel em São Paulo (`area_entorno_estrito_sp_km2`). Isso garante alinhamento exato entre numerador e denominador e neutraliza a diferença artificial entre terminais (`20,86 paradas/km²`) e demais ativos (`20,43 paradas/km²`).
+
+---
+
+## 4. Seleção de Variáveis e Pré-Processamento
+
+### 4.1. As 7 Variáveis do Modelo, Assimetria (*Skew*) e Multicolinearidade (*VIF*)
+Para evitar viés de tamanho da bacia (anéis de grandes parques têm área líquida até $6,89\text{ km}^2$, contra $3,14\text{ km}^2$ de uma bacia pontual) e garantir paridade com o simulador de pontos individuais, o modelo utiliza exclusivamente **variáveis intensivas** (densidades, proporções, médias e distâncias), distribuídas nos **4 pilares urbanos**.
+
+Na tabela abaixo, duas métricas estatísticas orientam o diagnóstico das variáveis:
+* **Assimetria (*Skewness*):** mede o grau de simetria da distribuição. Valores próximos de `0` indicam distribuição simétrica; valores positivos altos (ex.: `> 1,0`) indicam uma cauda longa à direita (poucos locais com valores muito acima da média).
+* **VIF (*Variance Inflation Factor* — Fator de Inflação da Variância):** mede o grau de multicolinearidade de cada variável, ou seja, o quanto ela pode ser explicada como combinação linear das demais variáveis do modelo. Valores abaixo de `5,0` indicam baixa redundância; valores acima de `10,0` indicam colinearidade severa.
+
+| Pilar Urbano | Variável | Unidade / Fonte | Transformação | Skew Bruto | Skew Pós | VIF |
+| :--- | :--- | :--- | :--- | :---: | :---: | :---: |
+| **1. Demografia** | `densidade_demografica_hab_km2` | $\text{hab/km}^2$ (Censo 2022) | Linear + Z-Score | +0,28 | +0,28 | 1,35 |
+| **2. Socioeconomia** | `renda_media_15min` | R\$ (Censo 2022) | `log1p` + Z-Score | +1,25 | +0,47 | 4,93 |
+| **2. Socioeconomia** | `prop_pop_alta_vulnerabilidade_15min` | Proporção $[0,1]$ (IPVS 5–6 / SEADE) | `sqrt` + Z-Score | +1,72 | +0,47 | 4,60 |
+| **3. Mobilidade** | `dist_estacao_alta_cap_m` | Metros (GeoSampa `OPERANDO`) | `sqrt` + Z-Score | +1,36 | +0,36 | 1,76 |
+| **3. Mobilidade** | `densidade_pontos_onibus_km2` | $\text{paradas/km}^2$ (SPTrans dedup.) | Linear + Z-Score | +0,18 | +0,18 | 2,21 |
+| **4. Uso do Solo / Cultura** | `prop_area_con_comercial_iptu_15min` | Proporção $[0,1]$ (IPTU 2026) | `sqrt` + Z-Score | +1,40 | +0,72 | 3,59 |
+| **4. Uso do Solo / Cultura** | `densidade_equip_cultura_km2` | $\text{equip/km}^2$ (GeoSampa) | `log1p` + Z-Score | +2,48 | +1,36 | 2,73 |
+
+### 4.2. Justificativa das Principais Escolhas de Variáveis
+* **Vulnerabilidade cardinal (IPVS 5–6) em vez de média ordinal (1–6):** o IPVS original é uma escala categórica ordinal. Utilizar a proporção da população residente em setores de Alta e Muito Alta Vulnerabilidade (grupos 5 e 6) produz uma métrica cardinal legítima e reduz a multicolinearidade com a renda (todos os VIFs ficam abaixo de $5,0$).
+* **Área construída comercial do IPTU 2026:** obtida da agregação dos 3,92 milhões de imóveis do cadastro fiscal de 2026 (ponderada por área e fração ideal), captura verticalização e uso misto comercial/serviços de forma mais atual do que o uso predominante de quadra de 2021.
+* **Valor venal do $\text{m}^2$ de terreno (`valor_m2_terreno_iptu_15min`) fora do PCA:** apresenta forte colinearidade com `renda_media_15min` (incluir ambas eleva o VIF máximo para `16,2`). Por isso, é mantido fora do treino e utilizado como indicador descritivo e validação externa.
+* **Exclusão do bloco demográfico redundante:** variáveis como taxa de alfabetização, proporção de população preta/parda, crianças e idosos apresentam correlações entre $|0,81|$ e $|0,97|$ com renda e vulnerabilidade; incluí-las simultaneamente inflaria o VIF acima de 50 e concentraria o $\text{PC}_1$ exclusivamente no eixo socioeconômico.
+
+### 4.3. Deduplicação Espacial no Treino (`105 -> 106`)
+Dois ativos distintos da carteira (`Centro Cultural Tendal da Lapa - Área 11` e `Área 12`) compartilham exatamente a mesma coordenada geográfica (distância $= 0,0\text{ m}$). A **deduplicação espacial no treino** garante que o ajuste (`.fit()`) de todo o pipeline (normalização, PCA, K-Means, GMM, K-Medoids e detector OOD) seja feito apenas uma vez por localização física (**105 coordenadas únicas**), evitando que aquele endereço receba peso dobrado na matriz de covariância e nos centróides. Em seguida, a classificação (`.transform()` / `.predict()`) é aplicada normalmente aos **106 ativos**, preservando a carteira completa.
+
+### 4.4. Controle de Assimetria e Transformação por Domínio (`DomainTransform` + `StandardScaler`)
+
+**Por que controlar a assimetria antes do PCA e do K-Means:**  
+Tanto o PCA (que maximiza a variância) quanto o K-Means (que minimiza a soma dos quadrados intra-cluster) operam sobre **distâncias euclidianas elevadas ao quadrado**. A padronização Z-Score (`StandardScaler`) iguala a média em `0` e o desvio-padrão em `1`, mas **não altera o formato da distribuição**. Se uma variável possui assimetria forte à direita (por exemplo, a densidade cultural no Centro Histórico muito acima da periferia), os valores na cauda extrema geram desvios quadráticos muito grandes, puxando os eixos do PCA e deslocando os centróides do K-Means.
+
+**O que são transformações monotônicas fixas por domínio:**  
+São funções matemáticas **pré-definidas** (sem estimar expoentes livres a partir da amostra) e **estritamente monotônicas** (preservam sempre a ordem original: se o ativo A tem valor maior que o ativo B antes da transformação, continuará tendo valor maior depois), escolhidas conforme a natureza física e estatística de cada variável (`src/models/transformers.py`):
+* **`log1p(x)` $= \ln(1 + x)$:** aplica compressão logarítmica suave em variáveis estritamente não-negativas, aceitando $x = 0$ sem indefinição ($\ln(1+0) = 0$) e convertendo variações multiplicativas (ex.: dobrar a renda ou dobrar a oferta cultural) em incrementos aditivos. Aplicada em `renda_media_15min` e `densidade_equip_cultura_km2` (caudas longas à direita).
+* **`sqrt(x)` $= \sqrt{x}$:** aplica compressão mais moderada que o logaritmo e também aceita $x = 0$ sem gerar distorções negativas na cauda esquerda. Aplicada em `dist_estacao_alta_cap_m` (que contém zeros em ativos integrados a trilhos) e nas proporções assimétricas em $[0, 1]$ (`prop_pop_alta_vulnerabilidade_15min` e `prop_area_con_comercial_iptu_15min`).
+* **Linear (sem transformação prévia):** mantém a variável em sua escala original quando a distribuição bruta já é próxima da simetria (`densidade_demografica_hab_km2`, skew `+0,28`, e `densidade_pontos_onibus_km2`, skew `+0,18`).
+
+Após essa etapa, todas as 7 variáveis passam pelo `StandardScaler` (Z-Score) para entrar na mesma unidade de variância ($\sigma^2 = 1$).
+
+**Por que essa normalização foi escolhida:**  
+No benchmark comparativo de 10 estratégias de normalização ([`validacoes/v3_normalizacao/`](validacoes/v3_normalizacao/resumo_v3_normalizacao.md)), essa combinação apresentou o melhor equilíbrio operacional:
+* Escaladores lineares puros (`StandardScaler` e `RobustScaler` sem transformação prévia) mantêm assimetria elevada (`> 2,4`) e produzem explosão de Z-scores ao extrapolar valores altos em novos terrenos (ex.: `Z = 11,8` a `26,1` em cultura).
+* Transformações paramétricas/não-lineares ajustadas na amostra (`PowerTransformer/Yeo-Johnson` e `QuantileTransformer`) apresentaram **saturação assintótica** na extrapolação — isto é, a partir de certo patamar, aumentos grandes na variável real quase não alteravam o valor transformado, comprometendo a classificação de novos terrenos no simulador Streamlit — além de menor estabilidade ou distorção da métrica original.
+* O `DomainTransform` + `StandardScaler` reduz a assimetria média sem saturação fora da amostra, mantém alta concordância com as alternativas lineares (`ARI > 0,83`) e evita falsos outliers multivariados.
+
+---
+
+## 5. Redução de Dimensionalidade (PCA) e Clusterização
+
+### 5.1. Análise de Componentes Principais (PCA — 3 Componentes)
+O PCA transforma as 7 variáveis padronizadas em componentes ortogonais (sem correlação entre si) ordenados pela proporção de variância explicada. O modelo retém os **3 primeiros componentes**, que capturam **81,06% da variância total**:
+
+| Componente | Autovalor ($\lambda$) | Variância Individual | Acumulada | Interpretação dos *Loadings* |
+| :---: | :---: | :---: | :---: | :--- |
+| **$\text{PC}_1$** | 3,374 | 47,74% | 47,74% | Centralidade econômica, comércio IPTU (`+0,452`), cultura (`+0,419`), renda (`+0,400`) e ônibus (`+0,345`) vs. distância a trilhos (`-0,413`) e vulnerabilidade IPVS 5–6 (`-0,405`) |
+| **$\text{PC}_2$** | 1,456 | 20,60% | 68,34% | Adensamento demográfico (`+0,610`), ônibus (`+0,443`) e vulnerabilidade (`+0,370`) vs. renda (`-0,463`) |
+| **$\text{PC}_3$** | 0,899 | 12,72% | **81,06%** | Contraste entre bairros residenciais densos (`+0,602` em densidade) e áreas de uso comercial/cultural concentrado (`-0,471` em comércio, `-0,400` em cultura) |
+
+**Conceitos utilizados na validação do PCA e da clusterização:**
+* **Coeficiente de Silhueta:** métrica de validação interna que varia de `-1` a `+1`. Para cada observação, compara sua distância média aos pontos do próprio cluster com a distância média ao cluster vizinho mais próximo; valores positivos mais altos indicam grupos mais coesos e melhor separados.
+* **Estabilidade Bootstrap ARI (*Adjusted Rand Index*):** procedimento que gera múltiplas reamostragens aleatórias com reposição da base (ex.: $B = 100$), reajusta o agrupamento em cada reamostragem e calcula o índice ARI (que varia de `0`, concordância ao acaso, até `1`, partição idêntica) em relação ao modelo original. Mede o quanto os clusters resistem a perturbações na amostra.
+* **Análise Paralela de Horn:** critério estatístico para escolher o número de componentes do PCA. Gera centenas de matrizes de dados puramente aleatórios com as mesmas dimensões da base real ($N = 105, P = 7$), calcula seus autovalores e obtém o percentil 95 de ruído aleatório para cada componente. Componentes com autovalor real acima dessa curva capturam estrutura estatisticamente superior ao ruído.
+* **Estatística de Hopkins ($H$):** teste de *clusterability* que avalia se os pontos formam agrupamentos reais ou se estão distribuídos uniformemente ao acaso no espaço. Compara a distância de pontos aleatórios até o dado real mais próximo ($u_i$) com a distância entre vizinhos reais ($w_i$), elevados à dimensão $d$ do espaço: $H = \sum u_i^d / (\sum u_i^d + \sum w_i^d)$. Valores próximos de `0,50` indicam distribuição uniforme aleatória; valores acima de `0,70–0,75` indicam forte tendência a agrupamento. No espaço ortogonal do PCA 3D ($d = 3, B = 200$), obteve-se **$H = 0,872 \pm 0,057$**.
+
+**Por que aplicar PCA (3 PCs) antes da clusterização:**
+* Os 3 componentes eliminam a variação residual de $\text{PC}_4$ a $\text{PC}_7$ (18,9%). Rodar K-Means direto em 7D reduz a Silhueta para `0,268` e a estabilidade Bootstrap ARI para `0,752`.
+* Na Análise Paralela de Horn (1.000 simulações), os 2 primeiros componentes superam o limiar P95 de ruído ($\lambda_1 = 3,374$ e $\lambda_2 = 1,456$), enquanto o 3º fica abaixo ($\lambda_3 = 0,899 < 1,173$). Contudo, o comparativo prático em [`validacoes/v4_pca_estresse/`](validacoes/v4_pca_estresse/resumo_v4_pca.md) justificou manter **3 PCs**: em relação a 2 PCs, o 3º componente eleva a variância explicada de `68,3%` para `81,1%`, aumenta a estabilidade Bootstrap ARI de `0,700` para `0,815` e alcança **concordância exata (`ARI = 1,000`, 0 ativos trocados)** com a solução em 4 PCs.
+* Os scores dos 3 PCs entram na clusterização preservando sua variância natural (sem `whiten=True`), de modo que cada eixo contribui na distância euclidiana proporcionalmente ao seu autovalor. Projeções não-lineares (t-SNE) não indicaram subestruturas não-lineares ocultas não capturadas pelo PCA linear.
+
+### 5.2. Estrutura Contínua do Território, Escolha de $K = 4$ e Papel dos Modelos
+
+**O que significa a "estrutura contínua do território":**  
+Em vez de apresentar "ilhas" urbanas isoladas separadas por vazios estatísticos, os indicadores socioespaciais de São Paulo variam de forma gradual do centro expandido até os extremos periféricos, com bairros intermediários fazendo transição suave entre os extremos. Quatro resultados independentes em [`validacoes/v2_geografico_maup/`](validacoes/v2_geografico_maup/resumo_v2_geografico.md) e [`validacoes/v5_clusterizacao_multi_k_dbscan/`](validacoes/v5_clusterizacao_multi_k_dbscan/resumo_v5_clusterizacao.md) confirmaram essa característica:
+1. **Gap Statistic (regra 1-SE):** selecionou $K = 1$, comportamento típico de distribuições sem vales de densidade zero entre grupos.
+2. **Índice I de Moran:** autocorrelação espacial forte e significativa ($p = 0,001$) em todas as variáveis (até `0,82` em cultura e `0,75` no $\text{PC}_1$), evidenciando o gradiente centro–periferia.
+3. **DBSCAN:** conectou a maior parte da carteira em apenas 2 blocos grandes (*efeito chaining*) e classificou 13,2% dos ativos como ruído (`-1`).
+4. **HDBSCAN:** colapsou para 0 clusters (`100%` ruído) a partir de `min_cluster_size >= 8`.
+
+Essa evidência justifica a escolha metodológica de **algoritmos de partição/mistura (K-Means e GMM)** em vez de algoritmos baseados em densidade (DBSCAN/HDBSCAN): o objetivo não é descartar ativos como ruído, mas particionar o contínuo urbano em **faixas territoriais operacionais** que cubram 100% da carteira e permitam classificar novos terrenos via `.predict()`.
+
+**Escolha de $K = 4$:**  
+Na varredura de $K = 2..8$, $K = 3$ obteve Silhueta `0,411`, mas agrupou extremos periféricos de alta vulnerabilidade com bairros intermediários. **$K = 4$** manteve Silhueta próxima (`0,393`), Bootstrap ARI de `0,815`, grupos balanceados (`40 / 40 / 15 / 11`) e alta concordância com Ward e K-Medoids (`ARI = 0,811` em distância L1). A partir de $K \ge 6$ surgem micro-clusters residuais de 5 a 7 ativos.
+
+**Quais modelos seguem para produção (no `model_bundle.pkl` / Produto 2) e quais foram apenas validação:**
+
+| Modelo | Status no Projeto | Papel Exato |
+| :--- | :---: | :--- |
+| **K-Means ($K = 4$)** | **Em produção (Principal)** | Define o rótulo territorial principal dos 106 ativos e de novos terrenos simulados no Streamlit. |
+| **GMM `tied` ($K = 4$)** | **Em produção (Complementar)** | Roda em paralelo ao K-Means no `model_bundle.pkl` (BIC `1046,0`; `ARI = 0,819` vs. K-Means) para entregar **probabilidades de pertencimento** aos 4 grupos, indicando quando um terreno está em zona de transição. |
+| **K-Medoids ($K = 4$)** | **Em produção (Referência)** | Armazenado no bundle para fornecer o **ativo real âncora** de cada cluster (*Parque Dom Pedro II*, *Cemitério da Quarta Parada*, *CEU Cidade Líder* e *Terminal Parelheiros*), além da busca dos 3 ativos reais mais próximos. |
+| **Detector OOD (`Mahalanobis`)** | **Em produção (Segurança)** | Calcula $D_M^2$ frente a $\chi^2_7$ ($p = 0,01$ e $p = 0,001$) para alertar quando um novo terreno extrapola o perfil da carteira (na carteira atual, 105 ativos estão dentro do domínio e 1 ativo — `Terminal Água Espraiada` — figura como extremo multivariado). |
+| **K-Means ($K = 5$)** | **Em produção (Opcional)** | Mantido no bundle apenas como visão secundária opcional de maior granularidade (subdividindo o miolo em *Altíssima Renda* e *Classe Média Consolidada*). |
+| **DBSCAN, HDBSCAN, Ward, t-SNE** | **Apenas validação** | Utilizados exclusivamente nos testes de validação em `validacoes/` para auditar a topologia dos dados e fundamentar a escolha dos modelos produtivos; não seguem para o aplicativo. |
+
+---
+
+## 6. Resultados dos Perfis Territoriais ($K = 4$) e Validação Externa
+
+As colunas **Valor $\text{m}^2$ Terreno (IPTU 2026)** e **Modalidade Contratual (`ppp_modali`)** não participam do treinamento do modelo e atuam como validação externa (*post-hoc*, associação estatisticamente significativa com Cramér's $V = 0,277$, $p = 0,0038$):
+
+| Cluster Territorial ($K = 4$) | Ativos | Renda Média | Pop. IPVS 5–6 | Comércio IPTU | Dist. Trilhos | Ônibus (`/km²`) | Densidade (`hab/km²`) | Cultura (`/km²`) | Valor $\text{m}^2$ IPTU *(Externo)* | Concessão Comum *(Externo)* | PPP / MROSC *(Externo)* |
+| :--- | :-: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Centralidade Comercial e Conectividade** | 11 | R\$ 4.938 | 7,0% | 55,3% | 266 m | 31,1 | 16.581 | 5,3 | R\$ 7.781 | 27,3% | 63,6% |
+| **Polos Consolidados de Alta Renda** | 40 | R\$ 9.287 | 2,2% | 23,9% | 689 m | 20,3 | 11.174 | 0,8 | R\$ 6.120 | 60,0% | 30,0% |
+| **Periferias Urbanas Densas** | 40 | R\$ 2.997 | 22,1% | 12,8% | 2.172 m | 21,4 | 15.235 | 0,3 | R\$ 1.181 | 25,0% | 75,0% |
+| **Extremos Desconectados e Mananciais** | 15 | R\$ 2.757 | 43,2% | 14,7% | 3.061 m | 11,8 | 7.389 | 0,3 | R\$ 986 | 26,7% | 73,3% |
+
+**Leitura dos perfis:**
+* **Centralidade Comercial e Conectividade (11 ativos):** região central, maior proporção de área construída comercial (55,3%), maior valor venal médio do solo (R\$ 7.781/$\text{m}^2$), maior oferta cultural e proximidade imediata ao metrô/trem (266 m).
+* **Polos Consolidados de Alta Renda (40 ativos):** maior renda domiciliar média (R\$ 9.287), menor vulnerabilidade (2,2% em IPVS 5–6), alto valor imobiliário (R\$ 6.120/$\text{m}^2$) e predominância histórica de Concessões Comuns (60,0%).
+* **Periferias Urbanas Densas (40 ativos):** alta densidade habitacional (15.235 $\text{hab/km}^2$), forte dependência de ônibus, distância média de 2,2 km aos trilhos, 22,1% em vulnerabilidade alta e predominância de PPPs e MROSCs (75,0%).
+* **Extremos Desconectados e Mananciais (15 ativos):** menor densidade habitacional (7.389 $\text{hab/km}^2$), maior distância a trilhos (3,1 km), menor oferta de ônibus, maior concentração de vulnerabilidade (43,2% em IPVS 5–6) e predominância de PPPs (73,3%).
+
+Os agrupamentos caracterizam exclusivamente o **contexto territorial do entorno** e devem ser analisados em conjunto com o tipo de equipamento e o porte físico do terreno.
+
+---
+
+## 7. Validações Metodológicas e Limitações Conhecidas
+
+Todos os experimentos de validação estão documentados em [`validacoes/README.md`](validacoes/README.md) e consolidados visualmente em [`OUTPUTS.md`](OUTPUTS.md):
+* **V1 — Cobertura e EDA ([resumo](validacoes/v1_eda_cobertura/resumo_v1_eda.md)):** 100% de cobertura válida em renda, 99,7% em IPVS, 100% em IPTU 2026; 5 ativos cortados pela divisa municipal ($< 80\%$ em SP).
+* **V2 — Geográfico e MAUP ([resumo](validacoes/v2_geografico_maup/resumo_v2_geografico.md)):** estabilidade de raios ($800$–$1.500\text{ m}$), I de Moran, polígono real vs. círculo e experimento de treino na carteira vs. grade regular de 290 pontos de São Paulo.
+* **V3 — Normalizações ([resumo](validacoes/v3_normalizacao/resumo_v3_normalizacao.md)):** comparativo de 10 estratégias, matriz ARI e curvas de extrapolação.
+* **V4 — Estresse do PCA ([resumo](validacoes/v4_pca_estresse/resumo_v4_pca.md)):** remoção sequencial das variáveis mais explicativas (remover a variável #1 altera apenas 2 ativos, `ARI = 0,946`; remover um pilar inteiro degrada o ARI para `0,38–0,47`), Análise Paralela de Horn e diagnóstico t-SNE.
+* **V5 — Multi-$K$ e Algoritmos ([resumo](validacoes/v5_clusterizacao_multi_k_dbscan/resumo_v5_clusterizacao.md)):** evolução $K=2..8$ (*Clustree*), Gap Statistic, silhuetas individuais, DBSCAN/HDBSCAN, K-Medoids e seleção de covariância GMM.
+* **V6–V7 — Paridade e Testes ([resumo](validacoes/v6_paridade_e_testes/resumo_v6_v7_engenharia.md)):** erro máximo `0,0` entre `extrair_features_ponto()` e o processamento batch em 10 ativos × 34 colunas; **22/22 testes automatizados aprovados**.
+
+### Limitações Documentadas
+1. **Clusters relativos à carteira SPP (Regime de Treino):** o treino sobre uma grade regular de 290 pontos da cidade (dominada pela periferia) produz partição distinta (`ARI = 0,388` vs. carteira). O modelo mantém o treino na carteira SPP para preservar a comparação direta com os ativos existentes, tornando obrigatório o uso do alerta OOD (Mahalanobis) no Produto 2 para terrenos fora do perfil conhecido da carteira.
+2. **Tamanho amostral e autocorrelação espacial:** são 105 coordenadas únicas com sobreposição parcial de bacias (I de Moran até `0,82`). Os 106 ativos representam o universo analisado da carteira, não uma amostra independente da cidade.
+3. **Buffer radial vs. barreiras físicas e polígonos irregulares:** buffers euclidianos não modelam barreiras físicas (rios Tietê e Pinheiros, represas, vias expressas). Na amostra de controle de 5 parques com polígono oficial (`GEOSAMPA_cadparcs`), o desvio médio do círculo equivalente foi de 3% a 7% nas variáveis principais, chegando a -17% em contagens esparsas de cultura.
+4. **População residente vs. flutuante:** o Censo 2022 mede população residente; a dinâmica diurna em polos corporativos e comerciais é aproximada pela proporção de área construída comercial (IPTU 2026) e pela oferta de transporte.
+
+---
+
+## 8. Estrutura do Repositório
 
 ```text
 APLICACAO/
-│
-├── data/                                 # Dados GeoSampa, IBGE e SEADE
-│   ├── consolidado_ibge/                 # Tabela consolidada dos 27.301 setores (CSV, Parquet, Dicionário)
-│   ├── iptu/                             # Cadastro Imobiliário Fiscal da capital (IPTU_2026.csv)
-│   ├── documentos/                       # Documentações analíticas e dicionários (.docx)
-│   ├── demografia_setores/               # Censo 2022 (População e Domicílios)
-│   ├── rendimento_responsavel/           # Censo 2022 (Renda do Responsável)
-│   ├── alfabetizacao_setores/            # Censo 2022 (Alfabetização)
-│   ├── raca_cor_setores/                 # Censo 2022 (Cor ou Raça)
-│   ├── malha_setores/                    # Malha geográfica dos setores censitários
-│   ├── ipvs/                             # IPVS 2022 por setor censitário
-│   ├── metro/                            # Estações de Metrô (GeoSampa)
-│   ├── trem/                             # Estações de Trem / CPTM (GeoSampa)
-│   ├── onibus/                           # Paradas e pontos da SPTrans (GeoSampa)
-│   ├── uso_predominante_solo/            # Quadras fiscais e percentuais de uso (2021)
-│   ├── lotes_sp/                         # 96 shapefiles de lotes fiscais distritais
-│   ├── equipamentos_cultura/             # Bibliotecas, Museus, Teatros e Parques
-│   └── parcerias_lat_long.xlsx           # Carteira SPP: 106 Ativos em 24 Parcerias
-│
-├── notebooks/                            # Cadernos de Diagnóstico e Modelagem
-│   ├── diagnostico_carteira_spp.ipynb    # Diagnóstico da Carteira SPP (106 Ativos em 24 Parcerias)
-│   ├── validacao_consolidado_ibge.ipynb  # Auditoria dos 27.301 Setores Censitários (IBGE + SEADE)
-│   ├── diagnostico_ipvs_2022.ipynb       # Diagnóstico do IPVS 2022 (Setores Censitários)
-│   ├── diagnostico_transporte_metro.ipynb# Diagnóstico Metrô (Pontual)
-│   ├── diagnostico_transporte_trem.ipynb # Diagnóstico Trem (Pontual / RMSP)
-│   ├── diagnostico_transporte_onibus.ipynb # Diagnóstico Ônibus (Pontual / 22.5k paradas)
-│   ├── diagnostico_uso_do_solo.ipynb     # Diagnóstico Quadras de Uso do Solo (55k)
-│   ├── diagnostico_equipamentos_cultura.ipynb # Diagnóstico Cultura e Parques
-│   └── diagnostico_lotes_e_iptu.ipynb    # Diagnóstico Lotes e IPTU 2026
-│
-├── src/                                  # Código-fonte da aplicação e pipeline
-│   ├── etl/                              # Ingestão e padronização geodésica (EPSG:31983)
-│   │   ├── consolidar_ibge.py            # Consolidador dos 27.301 setores censitários com GeoSampa
-│   │   ├── load_spatial.py               # Loader e reprojetor geodésico SIRGAS 2000 UTM 23S
-│   │   └── validar_consolidado_ibge.py   # Auditoria estatística de integridade cadastral
-│   └── features/                         # Engenharia de Features e Agregação Espacial
-│       ├── calcular_bacias_spp.py        # Pipeline de geração das Bacias de Demanda e Spatial Join
-│       └── spatial_aggregation.py        # Primitivas de agregação espacial vetorial
-│
-├── artifacts/                            # Produtos e Datasets Gerados pelo Pipeline
-│   ├── spatial/                          # Bacias vetoriais e matrizes consolidadas da carteira
-│   │   ├── bacias_carteira_spp.geojson   # Polígonos das 106 Bacias de Demanda (15 min)
-│   │   ├── features_carteira_spp.parquet # Matriz de Modelagem ML (106 linhas × 30 colunas)
-│   │   └── features_carteira_spp.csv     # Matriz formatada para análise de negócio
-│   └── models/                           # Modelos de Machine Learning (Scaler, PCA, K-Means)
-│
-├── tests/                                # Testes automatizados
-├── requirements.txt                      # Dependências do projeto
-└── README.md                             # Documentação metodológica e técnica
+├── data/                         # Bases brutas locais (ignoradas no .gitignore)
+├── src/
+│   ├── etl/
+│   │   ├── load_spatial.py       # Carga única de camadas GeoSampa/IBGE (com filtro OPERANDO)
+│   │   ├── consolidar_ibge.py    # Consolidação dos 27.301 setores (Censo 2022 + IPVS + GeoSampa)
+│   │   ├── agregar_iptu_quadras.py # Agregação do IPTU 2026 (3,92M imóveis -> 46.120 quadras)
+│   │   └── validar_consolidado_ibge.py
+│   ├── features/
+│   │   ├── calcular_bacias_spp.py  # Pipeline batch e extrator unitário `extrair_features_ponto()`
+│   │   └── spatial_aggregation.py  # Primitivas espaciais (overlay por área)
+│   └── models/
+│       ├── transformers.py       # `DomainTransform`, `OutOfDistributionDetector` e Hopkins
+│       ├── clustering.py         # Treino centralizado (PCA, K-Means, GMM tied, K-Medoids) e bundle
+│       ├── inference.py          # API de inferência para o Produto 2 (`inferir_ponto`, `inferir_features`)
+│       ├── gerar_eda_transformacao.py
+│       ├── gerar_graficos_comparativos_clusters.py
+│       ├── construir_notebook_storytelling.py
+│       └── construir_notebook_kmeans.py
+├── artifacts/
+│   ├── models/model_bundle.pkl   # Bundle versionado (v2.0.0) para inferência no Streamlit
+│   ├── spatial/                  # GeoJSON das bacias, IPTU agregado, datasets Parquet/CSV
+│   └── figures/                  # Figuras analíticas do pipeline produtivo (fig01 a fig11)
+├── notebooks/                    # Notebooks executados (EDA, PCA e Clusterização)
+├── validacoes/                   # Scripts, tabelas, figuras e resumos das fases V1 a V7
+├── tests/                        # Suíte de 22 testes automatizados (`unittest`)
+├── README.md                     # Documentação principal do projeto
+├── OUTPUTS.md                    # Catálogo consolidado de gráficos, tabelas e artefatos
+└── requirements.txt
 ```
 
 ---
 
-## 2. O Contexto do Negócio e Formulação Teórica
+## 9. Como Reproduzir e Executar os Testes
 
-### 2.1. O Desafio de Negócio na SPP
-Historicamente, as concessões e parcerias da **São Paulo Parcerias (SPP)** modelavam as premissas contratuais dos editais a partir de tipologias puramente construtivas (ex.: "todos os parques têm a mesma regra", "todos os mercados têm as mesmas metas"). Essa abordagem gerava distorções: um mercado na periferia de alta vulnerabilidade social opera em um ecossistema econômico radicalmente diferente de um mercado no centro expandido cercado por alta renda e transporte sobre trilhos.
+```powershell
+# 1. Agregar IPTU 2026 por setor-quadra (requer data/iptu/IPTU_2026.csv)
+python src/etl/agregar_iptu_quadras.py
 
-O objetivo deste projeto é tipificar a carteira não pela engenharia física do prédio, mas pela **"vocação matemática do território que o cerca"**, entregando:
-1. **Produto 1 (Diagnóstico da Carteira Atual):** Radiografia e clusterização dos 106 ativos existentes em perfis socioespaciais objetivos.
-2. **Produto 2 (Motor de Inferência / Web App Streamlit):** Simulador preditivo em tempo real para novos terrenos e projetos de concessão.
+# 2. Calcular bacias e features territoriais da carteira SPP
+python src/features/calcular_bacias_spp.py
 
----
+# 3. Treinar modelos, gerar model_bundle.pkl, figuras e notebooks executados
+$env:OMP_NUM_THREADS='1'; $env:MKL_NUM_THREADS='1'
+python -m src.models.gerar_eda_transformacao
+python -m src.models.gerar_graficos_comparativos_clusters
+python -m src.models.construir_notebook_storytelling
+python -m src.models.construir_notebook_kmeans
 
-## 3. Metodologia de Bacias de Demanda: Ponto vs. Polígono e o Efeito Centróide
-
-### 3.1. O Conceito de Bacia de Demanda (A "Cidade de 15 Minutos")
-A **Bacia de Demanda** (*catchment area*) delimita a população e as atividades urbanas situadas a uma distância caminhável do equipamento público:
-* Em velocidade urbana média de pedestre (**4,8 km/h**), uma pessoa percorre cerca de **1.200 metros** na malha de ruas em **15 minutos**.
-* Considerando o fator de sinuosidade viária da capital paulista (~1,2), adota-se um raio de alcance calibrado de **$D_{walk} = 1.000\text{ metros}$**.
-
-### 3.2. O Desafio Teórico do "Efeito Centróide" (*Edge-Effect*)
-* **Ativos Compactos:** Em quiosques, bibliotecas ou mercados de bairro (1.000 a 5.000 $m^2$), a coordenada pontual é uma aproximação quase perfeita dos acessos na calçada.
-* **Grandes Glebas (Ex: Parque Ibirapuera com 1,58 milhão de $m^2$ ou Parque do Carmo com 1,12 milhão de $m^2$):** Se a isócrona for gerada a partir do centróide geométrico central, o cidadão gastaria até 10 dos seus 15 minutos apenas para cruzar a área interna até os portões. O resultado seria o **"paradoxo do setor desabitado"**: a bacia ficaria contida dentro do miolo do parque (onde ninguém reside), afirmando falsamente que o equipamento possui "população zero e renda zero".
-
-### 3.3. Solução Metodológica: Ponto + Raio Equivalente Paramétrico
-Para manter consistência metodológica e assegurar **paridade absoluta entre o modelo treinado e a ferramenta de inferência (App Streamlit)**, adota-se o cálculo paramétrico do **Raio Equivalente ($R_{offset}$)**:
-
-$$R_{offset} \approx \sqrt{\frac{\text{Área Declarada ($m^2$)}}{\pi}}$$
-
-* **Ativos Pequenos ($R_{offset} \le 30\text{ m}$):** Deslocamento negligenciável, a bacia é o círculo completo de raio $1.000\text{ m}$.
-* **Grandes Glebas ($R_{offset} > 30\text{ m}$):** 
-  * **Limite Externo:** $R_{outer} = R_{offset} + 1.000\text{ m}$ (expande a caminhada para além do perímetro real do terreno).
-  * **Subtração do Miolo da Gleba:** Subtrai-se a geometria interna do terreno ($R_{inner} = R_{offset}$), transformando a bacia em um polígono anelar (anel de entorno imediato). Dessa forma, a população, a renda e o comércio mensurados são **exatamente os dos bairros que margeiam o equipamento**.
-  * **Ativos sem área declarada:** Adota-se $R_{offset} = 0\text{ m}$.
-
-```text
-       ┌──────────────────────────────────────────────┐
-       │             Bacia de Demanda                 │
-       │    (15 min de caminhada a partir da borda)   │
-       │                                              │
-       │               ┌──────────────┐               │
-       │               │   Miolo da   │               │
-       │               │    Gleba     │               │
-       │       ◄───────┤ (Subtraído)  ├───────►       │
-       │      1.000 m  │ (R_offset)   │  1.000 m      │
-       │               └──────────────┘               │
-       │                                              │
-       └──────────────────────────────────────────────┘
+# 4. Executar suíte completa de testes automatizados (22 testes)
+python -m unittest discover -s tests -v
 ```
-
-
-• ![Foto](grandes_glebas.jpeg)
-
----
-
-## 4. Engenharia de Features e o Processo de Cálculo Espacial
-
-O pipeline implementado em `src/features/calcular_bacias_spp.py` executa o cálculo de forma automatizada e vetorial em 6 etapas:
-
-### 4.1. Reprojeção Geodésica Unificada (`EPSG:31983`)
-Todas as bases (WGS84, SAD69 ou SIRGAS 2000 geográfico) são reprojetadas para o sistema métrico oficial da Prefeitura de São Paulo: **SIRGAS 2000 / UTM Zone 23S (`EPSG:31983`)**, permitindo cálculos euclidianos de distância em metros e áreas em $m^2$.
-
-### 4.2. Interpolação Proporcional por Área (*Area-Weighted Overlay*) e Tratamento de Sigilo Estatístico / Divisas
-Os setores censitários do IBGE e do SEADE não coincidem com os perímetros circulares das bacias. A interpolação proporcional calcula a fração exata de intersecção:
-
-$$f_{i, k} = \frac{\text{Área}(\text{Setor}_i \cap \text{Bacia}_k)}{\text{Área}(\text{Setor}_i)}$$
-
-Para cada variável censitária:
-* **População Total da Bacia:** 
-  $$\text{Pop}_{k} = \sum_{i} \left( \text{População}_i \times f_{i, k} \right)$$
-* **Área Efetivamente Coberta em SP (`area_coberta_sp_km2`) e Correção de Divisa Municipal (*Boundary Effect*):**
-  Equipamentos situados próximos aos limites municipais de São Paulo (ex.: *Terminal Campo Limpo* na divisa com Taboão da Serra, *Cemitério Dom Bosco* na divisa com Caieiras, *Cemitério do Lajeado* na divisa com Ferraz de Vasconcelos) têm parte do seu buffer geométrico projetada sobre municípios vizinhos (onde a base municipal de SP não possui polígonos). Para não subestimar a densidade tratando o município vizinho como área desabitada, a área efetiva mapeada na bacia é calculada por:
-  $$\text{Área Coberta}_{k} = \sum_{i} \text{Área}(\text{Setor}_i \cap \text{Bacia}_k)$$
-* **Densidade Demográfica Efetiva:**
-  $$\text{Densidade}_{k} = \frac{\text{Pop}_{k}}{\text{Área Coberta}_k \text{ (em km}^2\text{)}}$$
-* **Ponderação com Máscara de População Válida (Correção do Sigilo Estatístico IBGE `"X"` / `NaN`):**
-  No Censo 2022, setores censitários com contagens muito baixas em determinadas características (ex.: quase zero analfabetos em setores de alta renda como Pinheiros, Santo Amaro e Moema) têm seus valores omitidos com `"X"` (`NaN`) por sigilo estatístico do IBGE. Se o numerador somasse apenas os setores válidos e o denominador usasse a população total $\text{Pop}_k$, bairros nobres sofreriam queda artificial nas taxas. Por isso, **toda variável relativa/média $Y$** (Renda, IPVS, Alfabetização, Raça/Cor e Faixas Etárias) é ponderada estritamente pela população dos setores onde $Y_i$ é válido ($i \in V_Y$):
-  $$\bar{Y}_{k} = \frac{\sum_{i \in V_Y} \left( Y_i \times \text{Pop}_{i, k} \right)}{\sum_{i \in V_Y} \text{Pop}_{i, k}}$$
-
-### 4.3. Agregação Vetorial de Infraestrutura Urbana e Uso do Solo (GeoSampa)
-Para evitar que o furo central da "rosquinha" (`poly_inner`) exclua estações de metrô/trem, pontos de ônibus ou museus/bibliotecas localizados **dentro do próprio equipamento** (como as paradas internas dos Terminais de Ônibus, a estação integrada ao *Terminal João Dias* / *Sacomã* / *Vila Prudente* ou os 8 museus situados no interior do *Parque do Ibirapuera*), as camadas pontuais de acesso e cultura são avaliadas sobre o **polígono externo completo (`geometry_outer` $= R_{\text{offset}} + 1.000\text{ m}$)**:
-1. **Transporte de Alta Capacidade (Metrô e Trem):**
-   * **Oferta de Linhas-Estação na Bacia (`qtd_estacoes_alta_cap_15min`):** Contagem de pontos de estações em operação (`tx_situaca = OPERANDO`) situados no raio de 15 minutos. Como o GeoSampa registra um ponto por linha nas estações de transferência (ex.: *Luz*, *Brás*, *Sé*, *Pinheiros*, *Santo Amaro*), a métrica pondera naturalmente a conectividade nodal pelo número de linhas de trilhos disponíveis.
-   * **Distância métrica até a borda física do equipamento (`dist_estacao_alta_cap_m`):** Calculada via árvore espacial KD-Tree descontando o raio interno do equipamento, evitando penalizar parques de grande porte pela caminhada interna:
-     $$D_{\text{borda}, k} = \max\left(0,\; D(\text{Centróide}_k, \text{Estação mais próxima}) - R_{\text{offset}, k}\right)$$
-2. **Transporte por Ônibus (SPTrans):**
-   * Contagem exata de paradas de ônibus em `geometry_outer` (`qtd_pontos_onibus_15min`, incluindo as plataformas internas dos próprios terminais) e densidade efetiva de paradas por $\text{km}^2$ (`densidade_pontos_onibus_km2` $= \frac{\text{Paradas}_k}{\text{Área Coberta}_k}$).
-3. **Equipamentos Culturais (Museus, Teatros e Bibliotecas):**
-   * Contagem de equipamentos culturais em `geometry_outer` (`qtd_equipamentos_cultura_15min`, preservando equipamentos internos a Parques e CEUs) e densidade cultural por $\text{km}^2$ (`densidade_equip_cultura_km2` $= \frac{\text{Equipamentos}_k}{\text{Área Coberta}_k}$).
-4. **Uso Predominante do Solo por Área de Quadra Fiscal (Atividade Comercial e Serviços):**
-   * Em vez de contar o número bruto de quadras (o que atribuiria o mesmo peso a um quarteirão residencial de $1.000\text{ m}^2$ e a um complexo comercial de $80.000\text{ m}^2$), realiza-se a intersecção poligonal (`gpd.overlay`) das quadras fiscais com a bacia e calcula-se a **proporção exata de área ($\text{m}^2$)** ocupada por Comércio e Serviços Horizontal/Vertical (`prop_quadras_comerciais_15min`):
-     $$\text{Proporção Comercial}_{k} = \frac{\sum \text{Área}(\text{Quadra Comercial}_j \cap \text{Bacia}_k)}{\sum \text{Área}(\text{Quadra Total}_j \cap \text{Bacia}_k)}$$
-
----
-
-## 5. Outputs Produzidos pelo Pipeline
-
-| Arquivo | Formato | Dimensões | Finalidade |
-| :--- | :--- | :--- | :--- |
-| `artifacts/spatial/bacias_carteira_spp.geojson` | GeoJSON Vetorial (`EPSG:31983`) | 106 geometrias poligonais | Renderização em mapas interativos (Folium, QGIS, Streamlit) |
-| `artifacts/spatial/features_carteira_spp.parquet` | Apache Parquet Tabular | 106 linhas × 32 colunas | Base cadastral completa com variáveis censitárias e infraestrutura |
-| `artifacts/spatial/features_carteira_spp.csv` | CSV formatado (pt-BR / `;`) | 106 linhas × 32 colunas | Relatório de negócio e auditoria da diretoria da SPP |
-| `artifacts/spatial/features_preparadas_carteira.parquet` | Apache Parquet Tabular | 106 linhas × 43 colunas | Dataset pós-Yeo-Johnson com os scores das 7 dimensões do PCA e clusters K4/K5 |
-| `artifacts/spatial/features_clusterizadas_spp.parquet` | Apache Parquet Tabular | 106 linhas × 17 colunas | **Produto 1 SPP:** Matriz final de tipologias territoriais para as 24 Parcerias |
-| `artifacts/spatial/features_clusterizadas_spp.csv` | CSV formatado (pt-BR / `;`) | 106 linhas × 17 colunas | Relatório gerencial com labels, métricas brutas e perfis de PPP |
-| `artifacts/models/preprocessor_pipeline.pkl` | Scikit-Learn Model (`joblib`) | 7 features | Pipeline de transformação Yeo-Johnson ajustado nas 105 coordenadas únicas |
-| `artifacts/models/pca_preliminar.pkl` | Scikit-Learn Model (`joblib`) | 7 componentes | Modelo de PCA ajustado (79,0% de variância acumulada em 3 componentes) |
-| `artifacts/models/kmeans_k4.pkl` | Scikit-Learn Model (`joblib`) | K=4 clusters | Modelo K-Means calibrado (campeão de parcimônia estatística, Davies-Bouldin 0,871) |
-| `artifacts/models/kmeans_k5.pkl` | Scikit-Learn Model (`joblib`) | K=5 clusters | Modelo K-Means calibrado (campeão de granularidade de negócio e políticas públicas) |
-| `notebooks/02_eda_preparacao_transformacao.ipynb` | Jupyter Notebook Executado | 6 seções analíticas | Auditoria estatística, gráficos Antes vs. Depois e testes formais |
-| `notebooks/02_diagnostico_pca_storytelling.ipynb` | Jupyter Notebook Executado | 11 seções de narrativa | Storytelling completo dos resultados do PCA, tabelas de quadrantes e estresse de borda |
-| `notebooks/03_clusterizacao_kmeans_cenarios.ipynb` | Jupyter Notebook Executado | 13 seções analíticas | Storytelling completo do K-Means: comparação rigorosa K=4 vs K=5, mapas e diretrizes PPP |
-| `README_OUTPUTS_PCA.md` | Documento Markdown | Síntese de resultados | Relatório executivo com foco em resultados do PCA, tabelas de quadrantes e diretrizes de PPP |
-| `artifacts/relatorio_preparacao_transformacao_dados.md` | Relatório Técnico Executivo | Markdown estruturado | Síntese metodológica, tabelas de Skew/VIF e fundamentação teórica |
-| `artifacts/figures/fig01_distribuicoes_antes_depois_transformacao.png` | Imagem PNG (300 DPI) | 7 variáveis × 2 painéis | Histogramas com KDE Antes vs. Depois da transformação |
-| `artifacts/figures/fig02_qqplots_normalidade.png` | Imagem PNG (300 DPI) | 7 variáveis × 2 painéis | Gráficos Quantil-Quantil (Q-Q Plots) de normalidade |
-| `artifacts/figures/fig03_boxplots_outliers.png` | Imagem PNG (300 DPI) | 2 painéis comparativos | Boxplots univariados Z-Score Bruto vs. Pós-Transformação |
-| `artifacts/figures/fig04_mahalanobis_dist.png` | Imagem PNG (300 DPI) | Gráfico de dispersão | Distância de Mahalanobis multivariada vs. limiares $\chi^2$ (p=0.01 e p=0.001) |
-| `artifacts/figures/fig05_matriz_correlacao_pearson_spearman.png` | Imagem PNG (300 DPI) | 2 heatmaps | Matrizes de correlação linear (Pearson) e monotônica (Spearman) |
-| `artifacts/figures/fig06_vif_features.png` | Imagem PNG (300 DPI) | Gráfico de barras horizontais | Fator de Inflação da Variância (VIF) de cada dimensão analítica |
-| `artifacts/figures/fig07_scree_plot_pve.png` | Imagem PNG (300 DPI) | Gráfico duplo barras/linha | Scree Plot com PVE individual e acumulado do PCA |
-| `artifacts/figures/fig08_pca_biplot_2d.png` | Imagem PNG (300 DPI) | Biplot 2D | Projeção espacial (PC1 vs. PC2) com vetores de carga e ativos emblemáticos |
-| `artifacts/figures/fig09_clusters_pca_k4_vs_k5.png` | Imagem PNG (300 DPI) | Comparativo 2 painéis | Dispersão PCA 2D com Convex Hulls e centróides K=4 vs. K=5 |
-| `artifacts/figures/fig10_mapa_espacial_sao_paulo_k4_vs_k5.png` | Imagem PNG (300 DPI) | Comparativo 2 painéis | Mapa geográfico municipal de São Paulo com os 106 ativos coloridos por cluster |
-| `artifacts/figures/fig11_heatmap_perfis_centroides_k4_vs_k5.png` | Imagem PNG (300 DPI) | 2 heatmaps Z-score | Radiografia multivariada padronizada dos centróides K=4 e K=5 |
-
-### Dicionário das Principais Colunas Analíticas Extraídas:
-* `id_ativo`, `ppp`, `Parceria`, `ppp_modali`, `ppp_invest`: Metadados cadastrais e contratuais.
-* `area_declarada_m2`, `r_offset_m`, `area_bacia_km2`, `area_coberta_sp_km2`: Métricas geométricas da gleba, do raio de expansão, da bacia bruta e da área efetivamente coberta em SP.
-* `populacao_15min`: Habitantes residentes na bacia de 15 minutos a pé.
-* `densidade_demografica_hab_km2`: Densidade habitacional efetiva da vizinhança imediata ($\text{hab/km}^2$).
-* `renda_media_15min`: Rendimento nominal médio dos responsáveis por domicílio na vizinhança.
-* `ipvs_medio_15min` / `ipvs_moda_15min`: Índice Paulista de Vulnerabilidade Social médio e predominante (escala 1 a 6).
-* `taxa_alfabetizacao_15min`, `pct_preta_ou_parda_15min`, `pct_criancas_15min`, `pct_idosos_15min`: Indicadores demográficos ponderados pela população válida.
-* `qtd_estacoes_alta_cap_15min` / `dist_estacao_alta_cap_m`: Conectividade sobre trilhos (Metrô/CPTM) e distância a partir da borda do ativo.
-* `qtd_pontos_onibus_15min` / `densidade_pontos_onibus_km2`: Capilaridade do sistema de ônibus da SPTrans.
-* `qtd_equipamentos_cultura_15min` / `densidade_equip_cultura_km2`: Oferta cultural no entorno de 15 minutos.
-* `prop_quadras_comerciais_15min`: Vitalidade econômica e vocação de comércio/serviços do entorno.
-
----
-
-## 6. Diretrizes Metodológicas de Preparação e Transformação de Dados (Fase 3)
-
-Antes da aplicação da Análise de Componentes Principais (PCA) e do algoritmo de clusterização K-Means, o pipeline adota práticas rigorosas de *Data Preparation* e *Feature Transformation*, fundamentadas na literatura de referência do projeto:
-* **James et al. (2023)** — *An Introduction to Statistical Learning with Applications in Python (ISLP)*, Capítulo 12 (*Unsupervised Learning*);
-* **Izbicki & Santos (2020)** — *Aprendizado de Máquina: uma abordagem estatística (AME)*, Capítulos 10 (*Redução de Dimensionalidade*) e 11 (*Agrupamento*);
-* **Hastie, Tibshirani & Friedman (2009)** — *The Elements of Statistical Learning (ESLII)*, Capítulo 14;
-* **Fundação SEADE (2022)** — *Anexo Metodológico do Índice Paulista de Vulnerabilidade Social (IPVS 2022)*.
-
-### 6.1. Decisões Estruturais de Seleção e Engenharia de Variáveis
-
-#### A. Manutenção da Geometria em Anel ("Rosquinha") combinada ao uso de Densidade ($\text{hab/km}^2$) no Modelo
-* **A Geometria da Rosquinha é mantida integralmente:** Para equipamentos de grande porte (como o Parque Ibirapuera), o polígono em anel (*annular buffer*) de $1.000\text{ m}$ projetado a partir da borda do parque para fora (descontando a área interna vazia do parque) é indispensável para capturar os reais quarteirões vizinhos que estão a 15 minutos a pé dos portões.
-* **Por que usar Densidade ($\text{hab/km}^2$ da rosquinha) em vez da População Absoluta (`populacao_15min`) dentro do PCA/K-Means?**
-  1. Como a cerca externa de um parque de grande porte tem um perímetro muito extenso, o anel de $1.000\text{ m}$ de espessura ao seu redor abrange uma área líquida de cidade muito superior (até $6,89\text{ km}^2$) à de um círculo de $1.000\text{ m}$ ao redor de um equipamento pontual ($3,14\text{ km}^2$).
-  2. Se utilizássemos a contagem absoluta de moradores (`populacao_15min`) ou de pontos de ônibus (`qtd_pontos_onibus_15min`) na matriz do PCA, parques grandes teriam seus números inflados em mais de $2\times$ simplesmente pelo comprimento de sua cerca, confundindo o **porte físico do terreno** com o **adensamento real do bairro**.
-  3. Ao dividir a população capturada na rosquinha pela área líquida da própria rosquinha ($\text{densidade\_demografica\_hab\_km2} = \frac{\text{Pop}_{\text{rosquinha}}}{\text{Área}_{\text{rosquinha}}}$), preservamos 100% da precisão geográfica do recorte em anel e neutralizamos a distorção de área.
-  4. **Paridade com o Produto 2 (App Streamlit):** Quando um usuário clicar em uma coordenada (Lat/Long) no mapa interativo para avaliar um novo terreno, a bacia gerada será pontual ($3,14\text{ km}^2$). O uso de variáveis intensivas (taxas, densidades, médias e proporções) garante compatibilidade matemática perfeita entre o treinamento na carteira atual e a inferência em novos pontos. A população absoluta (`populacao_15min`) permanece na tabela final como indicador descritivo do volume de demanda de cada cluster.
-
-#### B. Exclusão da Moda Discreta do IPVS (`ipvs_moda_15min`) e Manutenção da Média Contínua (`ipvs_medio_15min`)
-* O IPVS original classifica setores censitários em categorias ordinais discretas de 1 a 6. A extração da moda (`ipvs_moda_15min`) gera uma variável em degraus inteiros (concentrada nos valores 2 e 3 na carteira da SPP), o que introduz descontinuidades artificiais no cálculo de variância do PCA e na distância euclidiana do K-Means.
-* Por essa razão, descartamos `ipvs_moda_15min` da matriz de modelagem e utilizamos exclusivamente métricas contínuas ponderadas pela população/domicílios da bacia (`ipvs_medio_15min` e `prop_domicilios_vulneraveis_15min`), que refletem com sensibilidade contínua a transição socioeconômica do território.
-
-#### C. Tratamento de Ativos Co-localizados (Deduplicação Espacial no `fit`, Preservação Total no `predict`)
-* A auditoria espacial identificou ativos distintos que compartilham exatamente a mesma coordenada geográfica (distância = $0,0\text{ m}$), como os lotes `Centro Cultural Tendal da Lapa - Área 11` e `Centro Cultural Tendal da Lapa - Área 12`.
-* Conforme demonstrado na formulação do PCA (*AME*, Cap. 10) e do algoritmo de Lloyd para o K-Means (*AME*, Cap. 11; *ISLP*, Cap. 12), cada linha na matriz de treino possui peso amostral $1/n$. Manter linhas com coordenadas idênticas durante o ajuste (`fit`) atribuiria peso dobrado àquele endereço específico no cálculo da matriz de covariância e na atração gravitacional dos centróides.
-* **Regra de ouro adotada:** O ajuste (`fit`) do pipeline (`Transformação -> StandardScaler -> PCA -> KMeans`) é realizado estritamente sobre as **105 coordenadas geográficas únicas**, e a projeção/classificação (`transform` e `predict`) é aplicada sobre todos os **106 ativos da carteira**, garantindo zero viés estatístico e 100% de completude cadastral.
-
-### 6.2. Tratamento de Assimetria (*Skewness*), Outliers e Multicolinearidade
-
-1. **Correção de Assimetria Positiva (*De-skewing*):**
-   * O PCA maximiza a variância $\text{Var}(Z_m)$ e o K-Means minimiza a soma dos quadrados intra-cluster $W(C_k)$ usando distância euclidiana quadrática (*ISLP*, p. 512–530). O `StandardScaler` iguala médias e desvios-padrão, mas **não corrige assimetria (*skewness*)**.
-   * Variáveis de cauda longa à direita — como `renda_media_15min` (*skew* = 1,21), `dist_estacao_alta_cap_m` (*skew* = 1,32), `prop_quadras_comerciais_15min` (*skew* = 1,34), `qtd_estacoes_alta_cap_15min` (*skew* = 1,88) e `qtd_equipamentos_cultura_15min` (*skew* = 2,33) — passam por transformação monotônica logarítmica (`np.log1p`) ou `Yeo-Johnson` antes da padronização Z-Score, evitando que hipercentralidades (ex.: Sé/República) sequestrem os componentes principais.
-2. **Diagnóstico e Controle de Outliers:**
-   * Inspeção univariada via amplitude interquartil (**IQR de Tukey**) e desvio absoluto mediano (**MAD**), combinada à detecção multivariada via **Distância de Mahalanobis** e avaliação de **Winsorização** nos extremos (seguindo a referência metodológica do *IPVS 2022 / SEADE*, p. 4).
-3. **Controle de Multicolinearidade e Prevenção ao "Sequestro de Variância" por Super-Representação Temática (*ESLII*, Cap. 14; *AME*, Cap. 10):**
-   * Após a padronização pelo `StandardScaler`, cada variável recebe variância unitária ($\sigma^2 = 1,0$), e a distância euclidiana nos Componentes Principais preserva a variância total do espaço padronizado.
-   * Na base corrigida, o bloco demográfico/socioeconômico apresenta colinearidade extrema entre `ipvs_medio_15min` e `taxa_alfabetizacao_15min` ($r = -0,974$), `pct_preta_ou_parda_15min` ($r = +0,939$), `pct_criancas_15min` ($r = +0,900$), `pct_idosos_15min` ($r = -0,888$) e `renda_media_15min` ($r = -0,814$).
-   * Incluir todas essas 6 variáveis simultaneamente atribuiria peso 6 ao eixo socioeconômico contra peso 1 para atividade comercial (`prop_quadras_comerciais_15min`) e peso 1 para densidade habitacional (`densidade_demografica_hab_km2`), fazendo o 1º Componente Principal e o K-Means segregarem apenas "Renda/Vulnerabilidade" e ignorarem morfologia urbana e mobilidade.
-   * Por isso, aplica-se análise de **Pearson**, **Spearman** e **VIF (*Variance Inflation Factor*)** para selecionar um subconjunto enxuto e tematicamente balanceado entre os **4 pilares urbanos (Demografia/Adensamento, Socioeconomia/Vulnerabilidade, Mobilidade e Uso Comercial/Cultural)** antes da ortogonalização via PCA.
-
----
-
-## 7. Roteiro de Execução da Fase 3 (Modelagem, PCA e Clusterização K-Means)
-
-1. **Passo 3.1: Diagnóstico Estatístico, EDA e Transformação (`notebooks/02_eda_preparacao_transformacao.ipynb`):** Auditoria comparativa *Antes vs. Depois* das transformações (Histogramas, Q-Q Plots, Boxplots, Matriz de Correlação, VIF, Estatística de Hopkins e Biplot preliminar).
-2. **Passo 3.2: Padronização (`StandardScaler`) em Pipeline:** Equalização de escalas pós-transformação logarítmica e persistência em `artifacts/models/scaler.pkl`.
-3. **Passo 3.3: Redução de Dimensionalidade (PCA):** Retenção de componentes baseada na Proporção de Variância Explicada (*PVE / Scree Plot*) e interpretabilidade de negócio dos *loadings*, persistindo `artifacts/models/pca_model.pkl`.
-4. **Passos 3.4 e 3.5: Otimização e Treinamento do K-Means (`init='k-means++'`, `n_init=50`) [CONCLUÍDO]:** Avaliação pela Curva do Cotovelo (*Inércia*), Coeficiente de Silhueta, Índice Davies-Bouldin, Índice Calinski-Harabasz e comparação de estabilidade com Agrupamento Hierárquico (*Ward Linkage*, $r=0,608$). Exploração e modelagem dos dois cenários competitivos ($K=4$ e $K=5$), persistidos em `artifacts/models/kmeans_k4.pkl` e `artifacts/models/kmeans_k5.pkl`.
-5. **Passo 3.6: Entrega do Produto 1 [CONCLUÍDO]:** Diagnóstico tipológico dos 106 ativos da carteira com o batismo técnico dos clusters, geração do notebook executivo com storytelling (`notebooks/03_clusterizacao_kmeans_cenarios.ipynb`) e exportação final em `artifacts/spatial/features_clusterizadas_spp.parquet` e `.csv`.

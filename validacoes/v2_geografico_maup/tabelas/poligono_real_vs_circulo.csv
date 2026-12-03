@@ -1,0 +1,36 @@
+ativo,poligono_cadparcs,area_declarada_m2,area_poligono_m2,variavel,circulo,poligono_real,desvio_pct
+Parque do Ibirapuera,Ibirapuera,1122644.73,1241743.5,densidade_demografica_hab_km2,8235.1,9311.2,13.07
+Parque do Ibirapuera,Ibirapuera,1122644.73,1241743.5,renda_media_15min,17624.19,16863.33,-4.32
+Parque do Ibirapuera,Ibirapuera,1122644.73,1241743.5,prop_pop_alta_vulnerabilidade_15min,0.0,0.0147,
+Parque do Ibirapuera,Ibirapuera,1122644.73,1241743.5,dist_estacao_alta_cap_m,952.9,952.9,0.0
+Parque do Ibirapuera,Ibirapuera,1122644.73,1241743.5,densidade_pontos_onibus_km2,14.81,19.13,29.17
+Parque do Ibirapuera,Ibirapuera,1122644.73,1241743.5,prop_area_con_comercial_iptu_15min,0.2016,0.1777,-11.86
+Parque do Ibirapuera,Ibirapuera,1122644.73,1241743.5,densidade_equip_cultura_km2,0.73,0.75,2.74
+Parque do Lajeado,Lajeado,15964.59,224520.5,densidade_demografica_hab_km2,15246.9,16348.4,7.22
+Parque do Lajeado,Lajeado,15964.59,224520.5,renda_media_15min,2166.92,2252.84,3.97
+Parque do Lajeado,Lajeado,15964.59,224520.5,prop_pop_alta_vulnerabilidade_15min,0.3952,0.3278,-17.05
+Parque do Lajeado,Lajeado,15964.59,224520.5,dist_estacao_alta_cap_m,1082.9,1082.9,0.0
+Parque do Lajeado,Lajeado,15964.59,224520.5,densidade_pontos_onibus_km2,22.32,20.58,-7.8
+Parque do Lajeado,Lajeado,15964.59,224520.5,prop_area_con_comercial_iptu_15min,0.1384,0.0941,-32.01
+Parque do Lajeado,Lajeado,15964.59,224520.5,densidade_equip_cultura_km2,0.84,0.38,-54.76
+Parque Eucaliptos,Eucaliptos,22505.08,40688.2,densidade_demografica_hab_km2,15629.6,17064.9,9.18
+Parque Eucaliptos,Eucaliptos,22505.08,40688.2,renda_media_15min,4780.5,5457.05,14.15
+Parque Eucaliptos,Eucaliptos,22505.08,40688.2,prop_pop_alta_vulnerabilidade_15min,0.1247,0.1533,22.94
+Parque Eucaliptos,Eucaliptos,22505.08,40688.2,dist_estacao_alta_cap_m,2772.5,2772.5,0.0
+Parque Eucaliptos,Eucaliptos,22505.08,40688.2,densidade_pontos_onibus_km2,20.09,21.54,7.22
+Parque Eucaliptos,Eucaliptos,22505.08,40688.2,prop_area_con_comercial_iptu_15min,0.0592,0.0594,0.34
+Parque Eucaliptos,Eucaliptos,22505.08,40688.2,densidade_equip_cultura_km2,0.36,0.31,-13.89
+Parque Jacintho Alberto,Jacintho Alberto,34446.08,34893.0,densidade_demografica_hab_km2,7253.9,7179.3,-1.03
+Parque Jacintho Alberto,Jacintho Alberto,34446.08,34893.0,renda_media_15min,4340.62,4431.02,2.08
+Parque Jacintho Alberto,Jacintho Alberto,34446.08,34893.0,prop_pop_alta_vulnerabilidade_15min,0.0427,0.0401,-6.09
+Parque Jacintho Alberto,Jacintho Alberto,34446.08,34893.0,dist_estacao_alta_cap_m,785.9,785.9,0.0
+Parque Jacintho Alberto,Jacintho Alberto,34446.08,34893.0,densidade_pontos_onibus_km2,16.08,15.55,-3.3
+Parque Jacintho Alberto,Jacintho Alberto,34446.08,34893.0,prop_area_con_comercial_iptu_15min,0.1102,0.1281,16.24
+Parque Jacintho Alberto,Jacintho Alberto,34446.08,34893.0,densidade_equip_cultura_km2,0.26,0.23,-11.54
+Parque Jardim da Felicidade,Jardim Felicidade,30063.1,26399.5,densidade_demografica_hab_km2,11748.4,10836.5,-7.76
+Parque Jardim da Felicidade,Jardim Felicidade,30063.1,26399.5,renda_media_15min,5322.82,5438.05,2.16
+Parque Jardim da Felicidade,Jardim Felicidade,30063.1,26399.5,prop_pop_alta_vulnerabilidade_15min,0.0382,0.0338,-11.52
+Parque Jardim da Felicidade,Jardim Felicidade,30063.1,26399.5,dist_estacao_alta_cap_m,569.0,569.0,0.0
+Parque Jardim da Felicidade,Jardim Felicidade,30063.1,26399.5,densidade_pontos_onibus_km2,14.67,16.13,9.95
+Parque Jardim da Felicidade,Jardim Felicidade,30063.1,26399.5,prop_area_con_comercial_iptu_15min,0.1128,0.1189,5.41
+Parque Jardim da Felicidade,Jardim Felicidade,30063.1,26399.5,densidade_equip_cultura_km2,0.53,0.49,-7.55

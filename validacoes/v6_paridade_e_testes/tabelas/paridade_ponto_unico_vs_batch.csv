@@ -1,0 +1,341 @@
+id_ativo,ativo,coluna,ponto_unico,batch,abs_diff
+1,Baixo do Viaduto Antártica,area_declarada_m2,920.28,920.28,0.0
+1,Baixo do Viaduto Antártica,r_offset_m,17.12,17.12,0.0
+1,Baixo do Viaduto Antártica,area_bacia_km2,3.2449,3.2449,0.0
+1,Baixo do Viaduto Antártica,area_outer_km2,3.2449,3.2449,0.0
+1,Baixo do Viaduto Antártica,area_coberta_sp_km2,3.2449,3.2449,0.0
+1,Baixo do Viaduto Antártica,populacao_15min,32904.0,32904.0,0.0
+1,Baixo do Viaduto Antártica,renda_media_15min,13139.6,13139.6,0.0
+1,Baixo do Viaduto Antártica,ipvs_medio_15min,1.04,1.04,0.0
+1,Baixo do Viaduto Antártica,ipvs_moda_15min,1.0,1.0,0.0
+1,Baixo do Viaduto Antártica,prop_pop_alta_vulnerabilidade_15min,0.0,0.0,0.0
+1,Baixo do Viaduto Antártica,prop_pop_vuln_media_alta_15min,0.0,0.0,0.0
+1,Baixo do Viaduto Antártica,taxa_alfabetizacao_15min,99.58,99.58,0.0
+1,Baixo do Viaduto Antártica,pct_preta_ou_parda_15min,11.85,11.85,0.0
+1,Baixo do Viaduto Antártica,pct_idosos_15min,24.79,24.79,0.0
+1,Baixo do Viaduto Antártica,pct_criancas_15min,13.21,13.21,0.0
+1,Baixo do Viaduto Antártica,qtd_setores_interceptados,146.0,146.0,0.0
+1,Baixo do Viaduto Antártica,area_outer_coberta_sp_km2,3.2449,3.2449,0.0
+1,Baixo do Viaduto Antártica,area_entorno_estrito_sp_km2,3.242,3.242,0.0
+1,Baixo do Viaduto Antártica,qtd_estacoes_alta_cap_15min,5.0,5.0,0.0
+1,Baixo do Viaduto Antártica,dist_estacao_alta_cap_m,760.6,760.6,0.0
+1,Baixo do Viaduto Antártica,qtd_pontos_onibus_15min,122.0,122.0,0.0
+1,Baixo do Viaduto Antártica,qtd_pontos_onibus_entorno_15min,74.0,74.0,0.0
+1,Baixo do Viaduto Antártica,qtd_equipamentos_cultura_15min,7.0,7.0,0.0
+1,Baixo do Viaduto Antártica,qtd_equipamentos_cultura_entorno_15min,7.0,7.0,0.0
+1,Baixo do Viaduto Antártica,qtd_quadras_total_15min,149.0,149.0,0.0
+1,Baixo do Viaduto Antártica,qtd_quadras_comerciais_15min,51.0,51.0,0.0
+1,Baixo do Viaduto Antártica,prop_quadras_comerciais_15min,0.3866,0.3866,0.0
+1,Baixo do Viaduto Antártica,valor_m2_terreno_iptu_15min,7036.79,7036.79,0.0
+1,Baixo do Viaduto Antártica,prop_area_con_comercial_iptu_15min,0.3768,0.3768,0.0
+1,Baixo do Viaduto Antártica,densidade_demografica_hab_km2,10140.2,10140.2,0.0
+1,Baixo do Viaduto Antártica,densidade_pontos_onibus_km2,22.83,22.83,0.0
+1,Baixo do Viaduto Antártica,densidade_equip_cultura_km2,2.16,2.16,0.0
+1,Baixo do Viaduto Antártica,densidade_pontos_onibus_outer_bruta_km2,37.6,37.6,0.0
+1,Baixo do Viaduto Antártica,densidade_equip_cultura_outer_bruta_km2,2.16,2.16,0.0
+4,Campo de Marte,area_declarada_m2,385883.68,385883.68,0.0
+4,Campo de Marte,r_offset_m,350.47,350.47,0.0
+4,Campo de Marte,area_bacia_km2,5.3351,5.3351,0.0
+4,Campo de Marte,area_outer_km2,5.7203,5.7203,0.0
+4,Campo de Marte,area_coberta_sp_km2,5.3351,5.3351,0.0
+4,Campo de Marte,populacao_15min,28110.0,28110.0,0.0
+4,Campo de Marte,renda_media_15min,8388.62,8388.62,0.0
+4,Campo de Marte,ipvs_medio_15min,1.61,1.61,0.0
+4,Campo de Marte,ipvs_moda_15min,1.0,1.0,0.0
+4,Campo de Marte,prop_pop_alta_vulnerabilidade_15min,0.0499,0.0499,0.0
+4,Campo de Marte,prop_pop_vuln_media_alta_15min,0.0499,0.0499,0.0
+4,Campo de Marte,taxa_alfabetizacao_15min,98.76,98.76,0.0
+4,Campo de Marte,pct_preta_ou_parda_15min,21.31,21.31,0.0
+4,Campo de Marte,pct_idosos_15min,24.81,24.81,0.0
+4,Campo de Marte,pct_criancas_15min,13.5,13.5,0.0
+4,Campo de Marte,qtd_setores_interceptados,97.0,97.0,0.0
+4,Campo de Marte,area_outer_coberta_sp_km2,5.7203,5.7203,0.0
+4,Campo de Marte,area_entorno_estrito_sp_km2,5.3351,5.3351,0.0
+4,Campo de Marte,qtd_estacoes_alta_cap_15min,1.0,1.0,0.0
+4,Campo de Marte,dist_estacao_alta_cap_m,852.2,852.2,0.0
+4,Campo de Marte,qtd_pontos_onibus_15min,86.0,86.0,0.0
+4,Campo de Marte,qtd_pontos_onibus_entorno_15min,76.0,76.0,0.0
+4,Campo de Marte,qtd_equipamentos_cultura_15min,6.0,6.0,0.0
+4,Campo de Marte,qtd_equipamentos_cultura_entorno_15min,6.0,6.0,0.0
+4,Campo de Marte,qtd_quadras_total_15min,144.0,144.0,0.0
+4,Campo de Marte,qtd_quadras_comerciais_15min,48.0,48.0,0.0
+4,Campo de Marte,prop_quadras_comerciais_15min,0.1526,0.1526,0.0
+4,Campo de Marte,valor_m2_terreno_iptu_15min,2433.83,2433.83,0.0
+4,Campo de Marte,prop_area_con_comercial_iptu_15min,0.227,0.227,0.0
+4,Campo de Marte,densidade_demografica_hab_km2,5268.9,5268.9,0.0
+4,Campo de Marte,densidade_pontos_onibus_km2,14.25,14.25,0.0
+4,Campo de Marte,densidade_equip_cultura_km2,1.12,1.12,0.0
+4,Campo de Marte,densidade_pontos_onibus_outer_bruta_km2,15.03,15.03,0.0
+4,Campo de Marte,densidade_equip_cultura_outer_bruta_km2,1.05,1.05,0.0
+20,Cemitério Dom Bosco,area_declarada_m2,225437.73,225437.73,0.0
+20,Cemitério Dom Bosco,r_offset_m,267.88,267.88,0.0
+20,Cemitério Dom Bosco,area_bacia_km2,4.817,4.817,0.0
+20,Cemitério Dom Bosco,area_outer_km2,5.0421,5.0421,0.0
+20,Cemitério Dom Bosco,area_coberta_sp_km2,2.997,2.997,0.0
+20,Cemitério Dom Bosco,populacao_15min,10842.0,10842.0,0.0
+20,Cemitério Dom Bosco,renda_media_15min,2290.04,2290.04,0.0
+20,Cemitério Dom Bosco,ipvs_medio_15min,2.77,2.77,0.0
+20,Cemitério Dom Bosco,ipvs_moda_15min,2.0,2.0,0.0
+20,Cemitério Dom Bosco,prop_pop_alta_vulnerabilidade_15min,0.1136,0.1136,0.0
+20,Cemitério Dom Bosco,prop_pop_vuln_media_alta_15min,0.275,0.275,0.0
+20,Cemitério Dom Bosco,taxa_alfabetizacao_15min,97.25,97.25,0.0
+20,Cemitério Dom Bosco,pct_preta_ou_parda_15min,52.47,52.47,0.0
+20,Cemitério Dom Bosco,pct_idosos_15min,14.31,14.31,0.0
+20,Cemitério Dom Bosco,pct_criancas_15min,18.15,18.15,0.0
+20,Cemitério Dom Bosco,qtd_setores_interceptados,37.0,37.0,0.0
+20,Cemitério Dom Bosco,area_outer_coberta_sp_km2,3.2221,3.2221,0.0
+20,Cemitério Dom Bosco,area_entorno_estrito_sp_km2,2.997,2.997,0.0
+20,Cemitério Dom Bosco,qtd_estacoes_alta_cap_15min,0.0,0.0,0.0
+20,Cemitério Dom Bosco,dist_estacao_alta_cap_m,1488.1,1488.1,0.0
+20,Cemitério Dom Bosco,qtd_pontos_onibus_15min,32.0,32.0,0.0
+20,Cemitério Dom Bosco,qtd_pontos_onibus_entorno_15min,19.0,19.0,0.0
+20,Cemitério Dom Bosco,qtd_equipamentos_cultura_15min,0.0,0.0,0.0
+20,Cemitério Dom Bosco,qtd_equipamentos_cultura_entorno_15min,0.0,0.0,0.0
+20,Cemitério Dom Bosco,qtd_quadras_total_15min,47.0,47.0,0.0
+20,Cemitério Dom Bosco,qtd_quadras_comerciais_15min,0.0,0.0,0.0
+20,Cemitério Dom Bosco,prop_quadras_comerciais_15min,0.0,0.0,0.0
+20,Cemitério Dom Bosco,valor_m2_terreno_iptu_15min,583.08,583.08,0.0
+20,Cemitério Dom Bosco,prop_area_con_comercial_iptu_15min,0.0733,0.0733,0.0
+20,Cemitério Dom Bosco,densidade_demografica_hab_km2,3617.6,3617.6,0.0
+20,Cemitério Dom Bosco,densidade_pontos_onibus_km2,6.34,6.34,0.0
+20,Cemitério Dom Bosco,densidade_equip_cultura_km2,0.0,0.0,0.0
+20,Cemitério Dom Bosco,densidade_pontos_onibus_outer_bruta_km2,9.93,9.93,0.0
+20,Cemitério Dom Bosco,densidade_equip_cultura_outer_bruta_km2,0.0,0.0,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,area_declarada_m2,68.8,68.8,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,r_offset_m,4.68,4.68,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,area_bacia_km2,3.166,3.166,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,area_outer_km2,3.166,3.166,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,area_coberta_sp_km2,3.166,3.166,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,populacao_15min,30262.0,30262.0,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,renda_media_15min,11183.95,11183.95,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,ipvs_medio_15min,1.33,1.33,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,ipvs_moda_15min,1.0,1.0,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,prop_pop_alta_vulnerabilidade_15min,0.0,0.0,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,prop_pop_vuln_media_alta_15min,0.0,0.0,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,taxa_alfabetizacao_15min,99.45,99.45,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,pct_preta_ou_parda_15min,15.44,15.44,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,pct_idosos_15min,23.77,23.77,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,pct_criancas_15min,13.42,13.42,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,qtd_setores_interceptados,111.0,111.0,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,area_outer_coberta_sp_km2,3.166,3.166,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,area_entorno_estrito_sp_km2,3.1632,3.1632,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,qtd_estacoes_alta_cap_15min,3.0,3.0,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,dist_estacao_alta_cap_m,358.8,358.8,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,qtd_pontos_onibus_15min,144.0,144.0,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,qtd_pontos_onibus_entorno_15min,89.0,89.0,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,qtd_equipamentos_cultura_15min,2.0,2.0,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,qtd_equipamentos_cultura_entorno_15min,2.0,2.0,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,qtd_quadras_total_15min,200.0,200.0,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,qtd_quadras_comerciais_15min,66.0,66.0,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,prop_quadras_comerciais_15min,0.2851,0.2851,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,valor_m2_terreno_iptu_15min,4822.59,4822.59,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,prop_area_con_comercial_iptu_15min,0.2667,0.2667,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,densidade_demografica_hab_km2,9558.4,9558.4,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,densidade_pontos_onibus_km2,28.14,28.14,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,densidade_equip_cultura_km2,0.63,0.63,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,densidade_pontos_onibus_outer_bruta_km2,45.48,45.48,0.0
+28,Centro Cultural Tendal da Lapa - Área 11,densidade_equip_cultura_outer_bruta_km2,0.63,0.63,0.0
+31,Centro TEA,area_declarada_m2,5387.0,5387.0,0.0
+31,Centro TEA,r_offset_m,41.41,41.41,0.0
+31,Centro TEA,area_bacia_km2,3.3963,3.3963,0.0
+31,Centro TEA,area_outer_km2,3.4017,3.4017,0.0
+31,Centro TEA,area_coberta_sp_km2,3.3963,3.3963,0.0
+31,Centro TEA,populacao_15min,5299.0,5299.0,0.0
+31,Centro TEA,renda_media_15min,3629.15,3629.15,0.0
+31,Centro TEA,ipvs_medio_15min,3.03,3.03,0.0
+31,Centro TEA,ipvs_moda_15min,2.0,2.0,0.0
+31,Centro TEA,prop_pop_alta_vulnerabilidade_15min,0.1931,0.1931,0.0
+31,Centro TEA,prop_pop_vuln_media_alta_15min,0.1931,0.1931,0.0
+31,Centro TEA,taxa_alfabetizacao_15min,96.11,96.11,0.0
+31,Centro TEA,pct_preta_ou_parda_15min,51.81,51.81,0.0
+31,Centro TEA,pct_idosos_15min,13.8,13.8,0.0
+31,Centro TEA,pct_criancas_15min,19.14,19.14,0.0
+31,Centro TEA,qtd_setores_interceptados,24.0,24.0,0.0
+31,Centro TEA,area_outer_coberta_sp_km2,3.4017,3.4017,0.0
+31,Centro TEA,area_entorno_estrito_sp_km2,3.3963,3.3963,0.0
+31,Centro TEA,qtd_estacoes_alta_cap_15min,3.0,3.0,0.0
+31,Centro TEA,dist_estacao_alta_cap_m,410.5,410.5,0.0
+31,Centro TEA,qtd_pontos_onibus_15min,61.0,61.0,0.0
+31,Centro TEA,qtd_pontos_onibus_entorno_15min,50.0,50.0,0.0
+31,Centro TEA,qtd_equipamentos_cultura_15min,4.0,4.0,0.0
+31,Centro TEA,qtd_equipamentos_cultura_entorno_15min,4.0,4.0,0.0
+31,Centro TEA,qtd_quadras_total_15min,77.0,77.0,0.0
+31,Centro TEA,qtd_quadras_comerciais_15min,42.0,42.0,0.0
+31,Centro TEA,prop_quadras_comerciais_15min,0.2868,0.2868,0.0
+31,Centro TEA,valor_m2_terreno_iptu_15min,2464.29,2464.29,0.0
+31,Centro TEA,prop_area_con_comercial_iptu_15min,0.3416,0.3416,0.0
+31,Centro TEA,densidade_demografica_hab_km2,1560.2,1560.2,0.0
+31,Centro TEA,densidade_pontos_onibus_km2,14.72,14.72,0.0
+31,Centro TEA,densidade_equip_cultura_km2,1.18,1.18,0.0
+31,Centro TEA,densidade_pontos_onibus_outer_bruta_km2,17.93,17.93,0.0
+31,Centro TEA,densidade_equip_cultura_outer_bruta_km2,1.18,1.18,0.0
+54,Complexo do Anhembi,area_declarada_m2,134577.9,134577.9,0.0
+54,Complexo do Anhembi,r_offset_m,206.97,206.97,0.0
+54,Complexo do Anhembi,area_bacia_km2,4.4349,4.4349,0.0
+54,Complexo do Anhembi,area_outer_km2,4.5693,4.5693,0.0
+54,Complexo do Anhembi,area_coberta_sp_km2,4.4349,4.4349,0.0
+54,Complexo do Anhembi,populacao_15min,15348.0,15348.0,0.0
+54,Complexo do Anhembi,renda_media_15min,4723.4,4723.4,0.0
+54,Complexo do Anhembi,ipvs_medio_15min,2.43,2.43,0.0
+54,Complexo do Anhembi,ipvs_moda_15min,2.0,2.0,0.0
+54,Complexo do Anhembi,prop_pop_alta_vulnerabilidade_15min,0.1445,0.1445,0.0
+54,Complexo do Anhembi,prop_pop_vuln_media_alta_15min,0.1445,0.1445,0.0
+54,Complexo do Anhembi,taxa_alfabetizacao_15min,97.36,97.36,0.0
+54,Complexo do Anhembi,pct_preta_ou_parda_15min,38.81,38.81,0.0
+54,Complexo do Anhembi,pct_idosos_15min,16.21,16.21,0.0
+54,Complexo do Anhembi,pct_criancas_15min,17.54,17.54,0.0
+54,Complexo do Anhembi,qtd_setores_interceptados,62.0,62.0,0.0
+54,Complexo do Anhembi,area_outer_coberta_sp_km2,4.5693,4.5693,0.0
+54,Complexo do Anhembi,area_entorno_estrito_sp_km2,4.4349,4.4349,0.0
+54,Complexo do Anhembi,qtd_estacoes_alta_cap_15min,0.0,0.0,0.0
+54,Complexo do Anhembi,dist_estacao_alta_cap_m,1560.1,1560.1,0.0
+54,Complexo do Anhembi,qtd_pontos_onibus_15min,60.0,60.0,0.0
+54,Complexo do Anhembi,qtd_pontos_onibus_entorno_15min,52.0,52.0,0.0
+54,Complexo do Anhembi,qtd_equipamentos_cultura_15min,5.0,5.0,0.0
+54,Complexo do Anhembi,qtd_equipamentos_cultura_entorno_15min,5.0,5.0,0.0
+54,Complexo do Anhembi,qtd_quadras_total_15min,127.0,127.0,0.0
+54,Complexo do Anhembi,qtd_quadras_comerciais_15min,59.0,59.0,0.0
+54,Complexo do Anhembi,prop_quadras_comerciais_15min,0.1819,0.1819,0.0
+54,Complexo do Anhembi,valor_m2_terreno_iptu_15min,2632.35,2632.35,0.0
+54,Complexo do Anhembi,prop_area_con_comercial_iptu_15min,0.3152,0.3152,0.0
+54,Complexo do Anhembi,densidade_demografica_hab_km2,3460.7,3460.7,0.0
+54,Complexo do Anhembi,densidade_pontos_onibus_km2,11.73,11.73,0.0
+54,Complexo do Anhembi,densidade_equip_cultura_km2,1.13,1.13,0.0
+54,Complexo do Anhembi,densidade_pontos_onibus_outer_bruta_km2,13.13,13.13,0.0
+54,Complexo do Anhembi,densidade_equip_cultura_outer_bruta_km2,1.09,1.09,0.0
+64,Parque Dom Pedro II,area_declarada_m2,337229.0,337229.0,0.0
+64,Parque Dom Pedro II,r_offset_m,327.63,327.63,0.0
+64,Parque Dom Pedro II,area_bacia_km2,5.1918,5.1918,0.0
+64,Parque Dom Pedro II,area_outer_km2,5.5285,5.5285,0.0
+64,Parque Dom Pedro II,area_coberta_sp_km2,5.1918,5.1918,0.0
+64,Parque Dom Pedro II,populacao_15min,68588.0,68588.0,0.0
+64,Parque Dom Pedro II,renda_media_15min,4171.83,4171.83,0.0
+64,Parque Dom Pedro II,ipvs_medio_15min,2.8,2.8,0.0
+64,Parque Dom Pedro II,ipvs_moda_15min,3.0,3.0,0.0
+64,Parque Dom Pedro II,prop_pop_alta_vulnerabilidade_15min,0.1031,0.1031,0.0
+64,Parque Dom Pedro II,prop_pop_vuln_media_alta_15min,0.1175,0.1175,0.0
+64,Parque Dom Pedro II,taxa_alfabetizacao_15min,97.24,97.24,0.0
+64,Parque Dom Pedro II,pct_preta_ou_parda_15min,43.71,43.71,0.0
+64,Parque Dom Pedro II,pct_idosos_15min,13.42,13.42,0.0
+64,Parque Dom Pedro II,pct_criancas_15min,15.31,15.31,0.0
+64,Parque Dom Pedro II,qtd_setores_interceptados,271.0,271.0,0.0
+64,Parque Dom Pedro II,area_outer_coberta_sp_km2,5.5285,5.5285,0.0
+64,Parque Dom Pedro II,area_entorno_estrito_sp_km2,5.1918,5.1918,0.0
+64,Parque Dom Pedro II,qtd_estacoes_alta_cap_15min,11.0,11.0,0.0
+64,Parque Dom Pedro II,dist_estacao_alta_cap_m,84.0,84.0,0.0
+64,Parque Dom Pedro II,qtd_pontos_onibus_15min,281.0,281.0,0.0
+64,Parque Dom Pedro II,qtd_pontos_onibus_entorno_15min,153.0,153.0,0.0
+64,Parque Dom Pedro II,qtd_equipamentos_cultura_15min,20.0,20.0,0.0
+64,Parque Dom Pedro II,qtd_equipamentos_cultura_entorno_15min,19.0,19.0,0.0
+64,Parque Dom Pedro II,qtd_quadras_total_15min,348.0,348.0,0.0
+64,Parque Dom Pedro II,qtd_quadras_comerciais_15min,231.0,231.0,0.0
+64,Parque Dom Pedro II,prop_quadras_comerciais_15min,0.6152,0.6152,0.0
+64,Parque Dom Pedro II,valor_m2_terreno_iptu_15min,5688.99,5688.99,0.0
+64,Parque Dom Pedro II,prop_area_con_comercial_iptu_15min,0.6055,0.6055,0.0
+64,Parque Dom Pedro II,densidade_demografica_hab_km2,13210.8,13210.8,0.0
+64,Parque Dom Pedro II,densidade_pontos_onibus_km2,29.47,29.47,0.0
+64,Parque Dom Pedro II,densidade_equip_cultura_km2,3.66,3.66,0.0
+64,Parque Dom Pedro II,densidade_pontos_onibus_outer_bruta_km2,50.83,50.83,0.0
+64,Parque Dom Pedro II,densidade_equip_cultura_outer_bruta_km2,3.62,3.62,0.0
+84,Terminal Hidroviário Cantinho do Céu,area_declarada_m2,0.0,0.0,0.0
+84,Terminal Hidroviário Cantinho do Céu,r_offset_m,0.0,0.0,0.0
+84,Terminal Hidroviário Cantinho do Céu,area_bacia_km2,3.1365,3.1365,0.0
+84,Terminal Hidroviário Cantinho do Céu,area_outer_km2,3.1365,3.1365,0.0
+84,Terminal Hidroviário Cantinho do Céu,area_coberta_sp_km2,3.0089,3.0089,0.0
+84,Terminal Hidroviário Cantinho do Céu,populacao_15min,30311.0,30311.0,0.0
+84,Terminal Hidroviário Cantinho do Céu,renda_media_15min,1676.18,1676.18,0.0
+84,Terminal Hidroviário Cantinho do Céu,ipvs_medio_15min,5.73,5.73,0.0
+84,Terminal Hidroviário Cantinho do Céu,ipvs_moda_15min,6.0,6.0,0.0
+84,Terminal Hidroviário Cantinho do Céu,prop_pop_alta_vulnerabilidade_15min,0.9479,0.9479,0.0
+84,Terminal Hidroviário Cantinho do Céu,prop_pop_vuln_media_alta_15min,0.9589,0.9589,0.0
+84,Terminal Hidroviário Cantinho do Céu,taxa_alfabetizacao_15min,93.74,93.74,0.0
+84,Terminal Hidroviário Cantinho do Céu,pct_preta_ou_parda_15min,66.85,66.85,0.0
+84,Terminal Hidroviário Cantinho do Céu,pct_idosos_15min,9.67,9.67,0.0
+84,Terminal Hidroviário Cantinho do Céu,pct_criancas_15min,22.1,22.1,0.0
+84,Terminal Hidroviário Cantinho do Céu,qtd_setores_interceptados,87.0,87.0,0.0
+84,Terminal Hidroviário Cantinho do Céu,area_outer_coberta_sp_km2,3.0089,3.0089,0.0
+84,Terminal Hidroviário Cantinho do Céu,area_entorno_estrito_sp_km2,3.0061,3.0061,0.0
+84,Terminal Hidroviário Cantinho do Céu,qtd_estacoes_alta_cap_15min,0.0,0.0,0.0
+84,Terminal Hidroviário Cantinho do Céu,dist_estacao_alta_cap_m,3887.5,3887.5,0.0
+84,Terminal Hidroviário Cantinho do Céu,qtd_pontos_onibus_15min,23.0,23.0,0.0
+84,Terminal Hidroviário Cantinho do Céu,qtd_pontos_onibus_entorno_15min,18.0,18.0,0.0
+84,Terminal Hidroviário Cantinho do Céu,qtd_equipamentos_cultura_15min,1.0,1.0,0.0
+84,Terminal Hidroviário Cantinho do Céu,qtd_equipamentos_cultura_entorno_15min,1.0,1.0,0.0
+84,Terminal Hidroviário Cantinho do Céu,qtd_quadras_total_15min,23.0,23.0,0.0
+84,Terminal Hidroviário Cantinho do Céu,qtd_quadras_comerciais_15min,1.0,1.0,0.0
+84,Terminal Hidroviário Cantinho do Céu,prop_quadras_comerciais_15min,0.0667,0.0667,0.0
+84,Terminal Hidroviário Cantinho do Céu,valor_m2_terreno_iptu_15min,671.98,671.98,0.0
+84,Terminal Hidroviário Cantinho do Céu,prop_area_con_comercial_iptu_15min,0.2069,0.2069,0.0
+84,Terminal Hidroviário Cantinho do Céu,densidade_demografica_hab_km2,10073.8,10073.8,0.0
+84,Terminal Hidroviário Cantinho do Céu,densidade_pontos_onibus_km2,5.99,5.99,0.0
+84,Terminal Hidroviário Cantinho do Céu,densidade_equip_cultura_km2,0.33,0.33,0.0
+84,Terminal Hidroviário Cantinho do Céu,densidade_pontos_onibus_outer_bruta_km2,7.64,7.64,0.0
+84,Terminal Hidroviário Cantinho do Céu,densidade_equip_cultura_outer_bruta_km2,0.33,0.33,0.0
+95,Terminal Pinheiros,area_declarada_m2,18168.73,18168.73,0.0
+95,Terminal Pinheiros,r_offset_m,76.05,76.05,0.0
+95,Terminal Pinheiros,area_bacia_km2,3.6136,3.6136,0.0
+95,Terminal Pinheiros,area_outer_km2,3.6318,3.6318,0.0
+95,Terminal Pinheiros,area_coberta_sp_km2,3.6136,3.6136,0.0
+95,Terminal Pinheiros,populacao_15min,13278.0,13278.0,0.0
+95,Terminal Pinheiros,renda_media_15min,13845.59,13845.59,0.0
+95,Terminal Pinheiros,ipvs_medio_15min,1.26,1.26,0.0
+95,Terminal Pinheiros,ipvs_moda_15min,1.0,1.0,0.0
+95,Terminal Pinheiros,prop_pop_alta_vulnerabilidade_15min,0.0,0.0,0.0
+95,Terminal Pinheiros,prop_pop_vuln_media_alta_15min,0.0,0.0,0.0
+95,Terminal Pinheiros,taxa_alfabetizacao_15min,99.43,99.43,0.0
+95,Terminal Pinheiros,pct_preta_ou_parda_15min,12.48,12.48,0.0
+95,Terminal Pinheiros,pct_idosos_15min,24.03,24.03,0.0
+95,Terminal Pinheiros,pct_criancas_15min,10.84,10.84,0.0
+95,Terminal Pinheiros,qtd_setores_interceptados,63.0,63.0,0.0
+95,Terminal Pinheiros,area_outer_coberta_sp_km2,3.6318,3.6318,0.0
+95,Terminal Pinheiros,area_entorno_estrito_sp_km2,3.6136,3.6136,0.0
+95,Terminal Pinheiros,qtd_estacoes_alta_cap_15min,5.0,5.0,0.0
+95,Terminal Pinheiros,dist_estacao_alta_cap_m,27.7,27.7,0.0
+95,Terminal Pinheiros,qtd_pontos_onibus_15min,115.0,115.0,0.0
+95,Terminal Pinheiros,qtd_pontos_onibus_entorno_15min,77.0,77.0,0.0
+95,Terminal Pinheiros,qtd_equipamentos_cultura_15min,6.0,6.0,0.0
+95,Terminal Pinheiros,qtd_equipamentos_cultura_entorno_15min,6.0,6.0,0.0
+95,Terminal Pinheiros,qtd_quadras_total_15min,204.0,204.0,0.0
+95,Terminal Pinheiros,qtd_quadras_comerciais_15min,78.0,78.0,0.0
+95,Terminal Pinheiros,prop_quadras_comerciais_15min,0.4279,0.4279,0.0
+95,Terminal Pinheiros,valor_m2_terreno_iptu_15min,7109.05,7109.05,0.0
+95,Terminal Pinheiros,prop_area_con_comercial_iptu_15min,0.5222,0.5222,0.0
+95,Terminal Pinheiros,densidade_demografica_hab_km2,3674.5,3674.5,0.0
+95,Terminal Pinheiros,densidade_pontos_onibus_km2,21.31,21.31,0.0
+95,Terminal Pinheiros,densidade_equip_cultura_km2,1.66,1.66,0.0
+95,Terminal Pinheiros,densidade_pontos_onibus_outer_bruta_km2,31.66,31.66,0.0
+95,Terminal Pinheiros,densidade_equip_cultura_outer_bruta_km2,1.65,1.65,0.0
+106,Esplanada da Liberdade,area_declarada_m2,19209.0,19209.0,0.0
+106,Esplanada da Liberdade,r_offset_m,78.19,78.19,0.0
+106,Esplanada da Liberdade,area_bacia_km2,3.627,3.627,0.0
+106,Esplanada da Liberdade,area_outer_km2,3.6462,3.6462,0.0
+106,Esplanada da Liberdade,area_coberta_sp_km2,3.627,3.627,0.0
+106,Esplanada da Liberdade,populacao_15min,71374.0,71374.0,0.0
+106,Esplanada da Liberdade,renda_media_15min,5080.05,5080.05,0.0
+106,Esplanada da Liberdade,ipvs_medio_15min,2.52,2.52,0.0
+106,Esplanada da Liberdade,ipvs_moda_15min,3.0,3.0,0.0
+106,Esplanada da Liberdade,prop_pop_alta_vulnerabilidade_15min,0.0277,0.0277,0.0
+106,Esplanada da Liberdade,prop_pop_vuln_media_alta_15min,0.0277,0.0277,0.0
+106,Esplanada da Liberdade,taxa_alfabetizacao_15min,97.67,97.67,0.0
+106,Esplanada da Liberdade,pct_preta_ou_parda_15min,35.68,35.68,0.0
+106,Esplanada da Liberdade,pct_idosos_15min,17.54,17.54,0.0
+106,Esplanada da Liberdade,pct_criancas_15min,12.76,12.76,0.0
+106,Esplanada da Liberdade,qtd_setores_interceptados,285.0,285.0,0.0
+106,Esplanada da Liberdade,area_outer_coberta_sp_km2,3.6462,3.6462,0.0
+106,Esplanada da Liberdade,area_entorno_estrito_sp_km2,3.627,3.627,0.0
+106,Esplanada da Liberdade,qtd_estacoes_alta_cap_15min,5.0,5.0,0.0
+106,Esplanada da Liberdade,dist_estacao_alta_cap_m,96.7,96.7,0.0
+106,Esplanada da Liberdade,qtd_pontos_onibus_15min,187.0,187.0,0.0
+106,Esplanada da Liberdade,qtd_pontos_onibus_entorno_15min,116.0,116.0,0.0
+106,Esplanada da Liberdade,qtd_equipamentos_cultura_15min,13.0,13.0,0.0
+106,Esplanada da Liberdade,qtd_equipamentos_cultura_entorno_15min,13.0,13.0,0.0
+106,Esplanada da Liberdade,qtd_quadras_total_15min,225.0,225.0,0.0
+106,Esplanada da Liberdade,qtd_quadras_comerciais_15min,105.0,105.0,0.0
+106,Esplanada da Liberdade,prop_quadras_comerciais_15min,0.4163,0.4163,0.0
+106,Esplanada da Liberdade,valor_m2_terreno_iptu_15min,6431.25,6431.25,0.0
+106,Esplanada da Liberdade,prop_area_con_comercial_iptu_15min,0.4105,0.4105,0.0
+106,Esplanada da Liberdade,densidade_demografica_hab_km2,19678.5,19678.5,0.0
+106,Esplanada da Liberdade,densidade_pontos_onibus_km2,31.98,31.98,0.0
+106,Esplanada da Liberdade,densidade_equip_cultura_km2,3.58,3.58,0.0
+106,Esplanada da Liberdade,densidade_pontos_onibus_outer_bruta_km2,51.29,51.29,0.0
+106,Esplanada da Liberdade,densidade_equip_cultura_outer_bruta_km2,3.57,3.57,0.0

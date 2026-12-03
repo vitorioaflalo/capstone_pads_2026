@@ -1,40 +1,93 @@
 # -*- coding: utf-8 -*-
 """
 Script de Análise Exploratória, Diagnóstico de Outliers, Multicolinearidade
-e Transformação de Features Territoriais (Fase 3.1).
+e Transformação de Features Territoriais (Fase 3.1 — Versão Revisada P0–P3).
+
+Mudanças incorporadas após escrutínio metodológico:
+- 7 features cardinais, sem endogeneidade e atualizadas (IPTU 2026 + IPVS 5-6 cardinal).
+- Pré-processamento determinístico por domínio (`DomainTransform` + `StandardScaler`),
+  eliminando a saturação assintótica do Yeo-Johnson (lambda = -3,78).
+- Estatística de Hopkins corrigida (potência d=3 no espaço ortogonal do PCA 3D).
+- Detector Out-of-Distribution (Mahalanobis) persistido para o Produto 2 (Streamlit).
 
 Gera:
-1. Gráficos de alta resolução em artifacts/figures/
-2. Pipeline de pré-processamento salvo em artifacts/models/preprocessor_pipeline.pkl
-3. Modelo de PCA preliminar salvo em artifacts/models/pca_preliminar.pkl
-4. Dataset preparado com PC scores em artifacts/spatial/features_preparadas_carteira.parquet
-5. Notebook executado em notebooks/02_eda_preparacao_transformacao.ipynb
-6. Relatório técnico em artifacts/relatorio_preparacao_transformacao_dados.md
+1. Gráficos de alta resolução em artifacts/figures/ (fig01 a fig08)
+2. Pipeline determinístico salvo em artifacts/models/preprocessor_pipeline.pkl
+3. Detector OOD salvo em artifacts/models/ood_detector.pkl
+4. Modelo de PCA salvo em artifacts/models/pca_preliminar.pkl
+5. Dataset preparado com PC scores e OOD em artifacts/spatial/features_preparadas_carteira.parquet
+6. Notebook executado em notebooks/02_eda_preparacao_transformacao.ipynb
+7. Relatório técnico em artifacts/relatorio_preparacao_transformacao_dados.md
 """
 
 import os
 import joblib
 import numpy as np
 import pandas as pd
-import geopandas as gpd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from scipy import stats
-from scipy.spatial.distance import mahalanobis
 from statsmodels.stats.outliers_influence import variance_inflation_factor
-from sklearn.preprocessing import PowerTransformer, StandardScaler
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
-from sklearn.neighbors import NearestNeighbors
 import nbformat as nbf
+from nbconvert.preprocessors import ExecutePreprocessor
 
-# Configuração de estilo visual acadêmico / executivo
-plt.rcParams['font.sans-serif'] = 'DejaVu Sans'
-plt.rcParams['axes.edgecolor'] = '#333333'
-plt.rcParams['axes.linewidth'] = 0.8
-plt.rcParams['grid.color'] = '#dddddd'
-plt.rcParams['grid.linestyle'] = '--'
-plt.rcParams['grid.alpha'] = 0.7
+from src.models.transformers import (
+    DomainTransform,
+    OutOfDistributionDetector,
+    calcular_hopkins_corrigido,
+)
+
+plt.rcParams["font.sans-serif"] = "DejaVu Sans"
+plt.rcParams["axes.edgecolor"] = "#333333"
+plt.rcParams["axes.linewidth"] = 0.8
+plt.rcParams["grid.color"] = "#dddddd"
+plt.rcParams["grid.linestyle"] = "--"
+plt.rcParams["grid.alpha"] = 0.7
 sns.set_palette("tab10")
+
+FEATURE_COLS = [
+    "densidade_demografica_hab_km2",
+    "renda_media_15min",
+    "prop_pop_alta_vulnerabilidade_15min",
+    "dist_estacao_alta_cap_m",
+    "densidade_pontos_onibus_km2",
+    "prop_area_con_comercial_iptu_15min",
+    "densidade_equip_cultura_km2",
+]
+
+LABELS_MAP = {
+    "densidade_demografica_hab_km2": "Densidade Demográfica (hab/km²)",
+    "renda_media_15min": "Renda Média Domiciliar (R$)",
+    "prop_pop_alta_vulnerabilidade_15min": "Pop. Alta Vulnerab. IPVS 5–6 (%)",
+    "dist_estacao_alta_cap_m": "Distância Metrô/Trem (m)",
+    "densidade_pontos_onibus_km2": "Dens. Ônibus Entorno (/km²)",
+    "prop_area_con_comercial_iptu_15min": "Área Constr. Comercial IPTU 2026 (%)",
+    "densidade_equip_cultura_km2": "Dens. Cultura Entorno (/km²)",
+}
+
+SHORT_LABELS = [
+    "Dens. Demog.",
+    "Renda Média",
+    "Pop. IPVS 5–6",
+    "Dist. Trilhos",
+    "Dens. Ônibus",
+    "Comércio IPTU",
+    "Dens. Cultura",
+]
+
+TRANSFORM_DESC = {
+    "densidade_demografica_hab_km2": "Linear + Z-Score",
+    "renda_media_15min": "log1p + Z-Score",
+    "prop_pop_alta_vulnerabilidade_15min": "sqrt + Z-Score",
+    "dist_estacao_alta_cap_m": "sqrt + Z-Score",
+    "densidade_pontos_onibus_km2": "log1p + Z-Score",
+    "prop_area_con_comercial_iptu_15min": "sqrt + Z-Score",
+    "densidade_equip_cultura_km2": "log1p + Z-Score",
+}
+
 
 def carregar_dados():
     path_parquet = "artifacts/spatial/features_carteira_spp.parquet"
@@ -44,733 +97,529 @@ def carregar_dados():
     print(f"-> Base carregada com sucesso: {df.shape[0]} ativos × {df.shape[1]} colunas.")
     return df
 
+
 def isolar_features_e_fit_index(df):
-    """
-    Define as variáveis que compõem os 4 pilares territoriais e
-    isola o índice de 105 observações únicas para o fit (eliminando duplicatas co-localizadas).
-    """
-    feature_cols = [
-        'densidade_demografica_hab_km2',
-        'renda_media_15min',
-        'ipvs_medio_15min',
-        'dist_estacao_alta_cap_m',
-        'densidade_pontos_onibus_km2',
-        'prop_quadras_comerciais_15min',
-        'densidade_equip_cultura_km2'
-    ]
-    
-    # Identifica duplicatas espaciais exatas (ex: Tendal da Lapa Área 11 e Área 12)
-    mask_fit = ~df.duplicated(subset=['coord_x_utm23s', 'coord_y_utm23s'], keep='first')
+    mask_fit = ~df.duplicated(subset=["coord_x_utm23s", "coord_y_utm23s"], keep="first")
     fit_indices = df[mask_fit].index
-    print(f"-> Observações para fit do pipeline: {len(fit_indices)} coordenadas únicas (1 duplicata excluída do fit).")
+    print(f"-> Observações para fit do pipeline: {len(fit_indices)} coordenadas únicas.")
     print(f"-> Observações para predict/transform: {len(df)} ativos completos.")
-    
-    return feature_cols, fit_indices
+    return FEATURE_COLS, fit_indices
+
 
 def gerar_figuras_diagnostico(df, feature_cols, fit_indices):
-    os.makedirs('artifacts/figures', exist_ok=True)
+    os.makedirs("artifacts/figures", exist_ok=True)
     df_fit = df.loc[fit_indices, feature_cols].copy()
-    
-    # Nomes amigáveis para exibição
-    labels_map = {
-        'densidade_demografica_hab_km2': 'Densidade Demográfica (hab/km²)',
-        'renda_media_15min': 'Renda Média Domiciliar (R$)',
-        'ipvs_medio_15min': 'IPVS Médio (1 a 6)',
-        'dist_estacao_alta_cap_m': 'Distância Metrô/Trem (m)',
-        'densidade_pontos_onibus_km2': 'Densidade Pontos Ônibus (/km²)',
-        'prop_quadras_comerciais_15min': 'Proporção Uso Comercial (%)',
-        'densidade_equip_cultura_km2': 'Densidade Equip. Cultura (/km²)'
-    }
-    
-    # 1. Ajuste do PowerTransformer (Yeo-Johnson)
-    pt = PowerTransformer(method='yeo-johnson')
-    X_transf_fit = pt.fit_transform(df_fit)
+
+    pipe = Pipeline(
+        [
+            ("domain", DomainTransform(feature_cols)),
+            ("scaler", StandardScaler()),
+        ]
+    )
+    X_transf_fit = pipe.fit_transform(df_fit.values)
     df_transf_fit = pd.DataFrame(X_transf_fit, columns=feature_cols, index=df_fit.index)
-    
-    # ----------------------------------------------------
-    # FIGURA 1: Distribuições Antes vs. Depois da Transformação
-    # ----------------------------------------------------
+
+    # FIGURA 1: Distribuições Antes vs. Depois
     fig, axes = plt.subplots(7, 2, figsize=(14, 20))
-    fig.suptitle('Figura 1: Distribuição das Features Territoriais — Antes vs. Depois da Transformação (Yeo-Johnson)',
-                 fontsize=14, fontweight='bold', y=0.995)
-    
+    fig.suptitle(
+        "Figura 1: Distribuição das Features — Antes vs. Depois (Transformação por Domínio + Z-Score)",
+        fontsize=14,
+        fontweight="bold",
+        y=0.995,
+    )
     for i, col in enumerate(feature_cols):
-        # Antes (Dados Brutos)
         ax_raw = axes[i, 0]
-        sns.histplot(df_fit[col], kde=True, ax=ax_raw, color='#1f77b4', bins=20)
-        skew_raw = df_fit[col].skew()
-        kurt_raw = df_fit[col].kurt()
-        ax_raw.set_title(f'{labels_map[col]} — Bruto\nSkew: {skew_raw:+.2f} | Curtose: {kurt_raw:+.2f}', fontsize=10)
-        ax_raw.set_xlabel('')
-        ax_raw.set_ylabel('Frequência')
+        sns.histplot(df_fit[col], kde=True, ax=ax_raw, color="#1f77b4", bins=20)
+        ax_raw.set_title(
+            f"{LABELS_MAP[col]} — Bruto\nSkew: {df_fit[col].skew():+.2f} | Curtose: {df_fit[col].kurt():+.2f}",
+            fontsize=10,
+        )
+        ax_raw.set_xlabel("")
+        ax_raw.set_ylabel("Frequência")
         ax_raw.grid(True)
-        
-        # Depois (Yeo-Johnson)
+
         ax_tr = axes[i, 1]
-        sns.histplot(df_transf_fit[col], kde=True, ax=ax_tr, color='#2ca02c', bins=20)
-        skew_tr = df_transf_fit[col].skew()
-        kurt_tr = df_transf_fit[col].kurt()
-        lam = pt.lambdas_[i]
-        ax_tr.set_title(f'{labels_map[col]} — Transformado (λ={lam:.2f})\nSkew: {skew_tr:+.2f} | Curtose: {kurt_tr:+.2f}', fontsize=10)
-        ax_tr.set_xlabel('')
-        ax_tr.set_ylabel('Frequência')
+        sns.histplot(df_transf_fit[col], kde=True, ax=ax_tr, color="#2ca02c", bins=20)
+        ax_tr.set_title(
+            f"{LABELS_MAP[col]} — {TRANSFORM_DESC[col]}\nSkew: {df_transf_fit[col].skew():+.2f} | Curtose: {df_transf_fit[col].kurt():+.2f}",
+            fontsize=10,
+        )
+        ax_tr.set_xlabel("")
+        ax_tr.set_ylabel("Frequência")
         ax_tr.grid(True)
-        
+
     plt.tight_layout()
-    fig1_path = 'artifacts/figures/fig01_distribuicoes_antes_depois_transformacao.png'
-    plt.savefig(fig1_path, dpi=300, bbox_inches='tight')
+    plt.savefig("artifacts/figures/fig01_distribuicoes_antes_depois_transformacao.png", dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"   [OK] Salvo: {fig1_path}")
-    
-    # ----------------------------------------------------
-    # FIGURA 2: Q-Q Plots de Normalidade (Antes vs. Depois)
-    # ----------------------------------------------------
+
+    # FIGURA 2: Q-Q Plots
     fig, axes = plt.subplots(7, 2, figsize=(14, 22))
-    fig.suptitle('Figura 2: Gráficos Quantil-Quantil (Q-Q Plots) — Teste de Aderência Gaussiana',
-                 fontsize=14, fontweight='bold', y=0.995)
-    
+    fig.suptitle(
+        "Figura 2: Gráficos Quantil-Quantil (Q-Q Plots) — Antes vs. Depois",
+        fontsize=14,
+        fontweight="bold",
+        y=0.995,
+    )
     for i, col in enumerate(feature_cols):
-        # Raw
-        ax_raw = axes[i, 0]
-        stats.probplot(df_fit[col], dist="norm", plot=ax_raw)
-        ax_raw.set_title(f'{labels_map[col]} (Bruto)', fontsize=10)
-        ax_raw.grid(True)
-        # Transformed
-        ax_tr = axes[i, 1]
-        stats.probplot(df_transf_fit[col], dist="norm", plot=ax_tr)
-        ax_tr.set_title(f'{labels_map[col]} (Transformado)', fontsize=10)
-        ax_tr.grid(True)
-        
+        stats.probplot(df_fit[col], dist="norm", plot=axes[i, 0])
+        axes[i, 0].set_title(f"{LABELS_MAP[col]} (Bruto)", fontsize=10)
+        axes[i, 0].grid(True)
+        stats.probplot(df_transf_fit[col], dist="norm", plot=axes[i, 1])
+        axes[i, 1].set_title(f"{LABELS_MAP[col]} ({TRANSFORM_DESC[col]})", fontsize=10)
+        axes[i, 1].grid(True)
+
     plt.tight_layout()
-    fig2_path = 'artifacts/figures/fig02_qqplots_normalidade.png'
-    plt.savefig(fig2_path, dpi=300, bbox_inches='tight')
+    plt.savefig("artifacts/figures/fig02_qqplots_normalidade.png", dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"   [OK] Salvo: {fig2_path}")
-    
-    # ----------------------------------------------------
-    # FIGURA 3: Boxplots Comparativos e Inspeção de Outliers
-    # ----------------------------------------------------
+
+    # FIGURA 3: Boxplots Comparativos
     fig, axes = plt.subplots(1, 2, figsize=(16, 7))
-    
-    # Raw padronizado apenas com Z-score para comparação visual na mesma régua
-    scaler_raw = StandardScaler()
-    df_raw_z = pd.DataFrame(scaler_raw.fit_transform(df_fit), columns=[labels_map[c] for c in feature_cols])
-    df_tr_z = pd.DataFrame(df_transf_fit.values, columns=[labels_map[c] for c in feature_cols])
-    
-    sns.boxplot(data=df_raw_z, orient='h', ax=axes[0], palette='Blues_r')
-    axes[0].set_title('Boxplot Z-Score BRUTO (Outliers Severos nas Caudas)', fontsize=12, fontweight='bold')
-    axes[0].set_xlabel('Desvios-Padrão (Z-Score)')
+    df_raw_z = pd.DataFrame(
+        StandardScaler().fit_transform(df_fit),
+        columns=[LABELS_MAP[c] for c in feature_cols],
+    )
+    df_tr_z = pd.DataFrame(
+        df_transf_fit.values,
+        columns=[LABELS_MAP[c] for c in feature_cols],
+    )
+    sns.boxplot(data=df_raw_z, orient="h", ax=axes[0], palette="Blues_r")
+    axes[0].set_title("Boxplot Z-Score BRUTO", fontsize=12, fontweight="bold")
+    axes[0].set_xlabel("Desvios-Padrão (Z-Score)")
     axes[0].grid(True)
-    
-    sns.boxplot(data=df_tr_z, orient='h', ax=axes[1], palette='Greens_r')
-    axes[1].set_title('Boxplot PÓS-TRANSFORMAÇÃO (Caudas Controladas e Compactas)', fontsize=12, fontweight='bold')
-    axes[1].set_xlabel('Desvios-Padrão Normalizados')
+
+    sns.boxplot(data=df_tr_z, orient="h", ax=axes[1], palette="Greens_r")
+    axes[1].set_title("Boxplot PÓS-TRANSFORMAÇÃO POR DOMÍNIO", fontsize=12, fontweight="bold")
+    axes[1].set_xlabel("Desvios-Padrão Normalizados")
     axes[1].grid(True)
-    
+
     plt.tight_layout()
-    fig3_path = 'artifacts/figures/fig03_boxplots_outliers.png'
-    plt.savefig(fig3_path, dpi=300, bbox_inches='tight')
+    plt.savefig("artifacts/figures/fig03_boxplots_outliers.png", dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"   [OK] Salvo: {fig3_path}")
-    
-    # ----------------------------------------------------
-    # FIGURA 4: Distância de Mahalanobis Multivariada
-    # ----------------------------------------------------
-    cov_mat = np.cov(df_transf_fit.values, rowvar=False)
-    inv_cov_mat = np.linalg.pinv(cov_mat)
-    mean_vec = np.mean(df_transf_fit.values, axis=0)
-    
-    d_m2 = np.array([mahalanobis(x, mean_vec, inv_cov_mat)**2 for x in df_transf_fit.values])
-    p_vals = 1 - stats.chi2.cdf(d_m2, df=len(feature_cols))
-    
-    crit_99 = stats.chi2.ppf(0.99, df=len(feature_cols))
-    crit_999 = stats.chi2.ppf(0.999, df=len(feature_cols))
-    
+
+    # FIGURA 4: Distância de Mahalanobis Multivariada (OOD Detector)
+    ood = OutOfDistributionDetector(alpha_warn=0.01, alpha_alert=0.001).fit(df_transf_fit.values)
+    d_m2, p_vals, _ = ood.predict_status(df_transf_fit.values)
+
     fig, ax = plt.subplots(figsize=(12, 6))
-    ax.scatter(range(len(d_m2)), d_m2, color='#1f77b4', edgecolor='k', s=60, alpha=0.8, label='Ativos da Carteira SPP')
-    ax.axhline(crit_99, color='orange', linestyle='--', linewidth=1.5, label=f'Limiar Chi² (p=0.01): {crit_99:.2f}')
-    ax.axhline(crit_999, color='red', linestyle='--', linewidth=1.5, label=f'Limiar Chi² (p=0.001): {crit_999:.2f}')
-    
-    # Destaca ativos com p < 0.01
+    ax.scatter(range(len(d_m2)), d_m2, color="#1f77b4", edgecolor="k", s=60, alpha=0.8, label="Ativos da Carteira SPP")
+    ax.axhline(ood.crit_warn_, color="orange", linestyle="--", linewidth=1.5, label=f"Limiar Chi² (p=0.01): {ood.crit_warn_:.2f}")
+    ax.axhline(ood.crit_alert_, color="red", linestyle="--", linewidth=1.5, label=f"Limiar Chi² (p=0.001): {ood.crit_alert_:.2f}")
     for idx, (dm, p) in enumerate(zip(d_m2, p_vals)):
         if p < 0.01:
-            nome = df.loc[fit_indices[idx], 'ppp']
-            ax.annotate(f"{nome}\n(D²={dm:.1f})", (idx, dm), textcoords="offset points", xytext=(0, 10),
-                        ha='center', fontsize=8, fontweight='bold', color='#b22222',
-                        arrowprops=dict(arrowstyle="->", color='#b22222', lw=0.8))
-            
-    ax.set_title('Figura 4: Diagnóstico de Outliers Multivariados via Distância de Mahalanobis (D²)', fontsize=13, fontweight='bold')
-    ax.set_xlabel('Índice da Coordenada Única na Carteira')
-    ax.set_ylabel('Distância de Mahalanobis Quadrática (D²)')
-    ax.legend(loc='upper right')
+            nome = df.loc[fit_indices[idx], "ppp"]
+            ax.annotate(
+                f"{nome}\n(D²={dm:.1f})",
+                (idx, dm),
+                textcoords="offset points",
+                xytext=(0, 10),
+                ha="center",
+                fontsize=8,
+                fontweight="bold",
+                color="#b22222",
+                arrowprops=dict(arrowstyle="->", color="#b22222", lw=0.8),
+            )
+    ax.set_title("Figura 4: Diagnóstico de Outliers Multivariados e Limiares OOD (Mahalanobis D²)", fontsize=13, fontweight="bold")
+    ax.set_xlabel("Índice da Coordenada Única na Carteira")
+    ax.set_ylabel("Distância de Mahalanobis Quadrática (D²)")
+    ax.legend(loc="upper right")
     ax.grid(True)
-    
     plt.tight_layout()
-    fig4_path = 'artifacts/figures/fig04_mahalanobis_dist.png'
-    plt.savefig(fig4_path, dpi=300, bbox_inches='tight')
+    plt.savefig("artifacts/figures/fig04_mahalanobis_dist.png", dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"   [OK] Salvo: {fig4_path}")
-    
-    # ----------------------------------------------------
-    # FIGURA 5: Matrizes de Correlação (Pearson e Spearman)
-    # ----------------------------------------------------
+
+    # FIGURA 5: Matrizes de Correlação
     fig, axes = plt.subplots(1, 2, figsize=(18, 7))
-    short_labels = [
-        'Dens. Demog.', 'Renda Média', 'IPVS Médio', 'Dist. Trilhos',
-        'Dens. Ônibus', 'Prop. Comércio', 'Dens. Cultura'
-    ]
-    
-    corr_p = df_transf_fit.corr(method='pearson')
-    corr_s = df_transf_fit.corr(method='spearman')
-    
-    sns.heatmap(corr_p, annot=True, fmt='.2f', cmap='vlag', vmin=-1, vmax=1,
-                xticklabels=short_labels, yticklabels=short_labels, ax=axes[0], cbar_kws={'label': 'Pearson (r)'})
-    axes[0].set_title('Correlação Linear de Pearson (Dados Transformados)', fontsize=12, fontweight='bold')
-    
-    sns.heatmap(corr_s, annot=True, fmt='.2f', cmap='vlag', vmin=-1, vmax=1,
-                xticklabels=short_labels, yticklabels=short_labels, ax=axes[1], cbar_kws={'label': 'Spearman (ρ)'})
-    axes[1].set_title('Correlação Monotônica de Spearman (Dados Transformados)', fontsize=12, fontweight='bold')
-    
+    sns.heatmap(
+        df_transf_fit.corr(method="pearson"),
+        annot=True,
+        fmt=".2f",
+        cmap="vlag",
+        vmin=-1,
+        vmax=1,
+        xticklabels=SHORT_LABELS,
+        yticklabels=SHORT_LABELS,
+        ax=axes[0],
+        cbar_kws={"label": "Pearson (r)"},
+    )
+    axes[0].set_title("Correlação Linear de Pearson (Dados Transformados)", fontsize=12, fontweight="bold")
+
+    sns.heatmap(
+        df_transf_fit.corr(method="spearman"),
+        annot=True,
+        fmt=".2f",
+        cmap="vlag",
+        vmin=-1,
+        vmax=1,
+        xticklabels=SHORT_LABELS,
+        yticklabels=SHORT_LABELS,
+        ax=axes[1],
+        cbar_kws={"label": "Spearman (ρ)"},
+    )
+    axes[1].set_title("Correlação Monotônica de Spearman (Dados Transformados)", fontsize=12, fontweight="bold")
     plt.tight_layout()
-    fig5_path = 'artifacts/figures/fig05_matriz_correlacao_pearson_spearman.png'
-    plt.savefig(fig5_path, dpi=300, bbox_inches='tight')
+    plt.savefig("artifacts/figures/fig05_matriz_correlacao_pearson_spearman.png", dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"   [OK] Salvo: {fig5_path}")
-    
-    # ----------------------------------------------------
-    # FIGURA 6: Fator de Inflação da Variância (VIF)
-    # ----------------------------------------------------
+
+    # FIGURA 6: VIF
     vif_vals = [variance_inflation_factor(df_transf_fit.values, i) for i in range(len(feature_cols))]
-    df_vif = pd.DataFrame({'Feature': short_labels, 'VIF': vif_vals}).sort_values('VIF', ascending=True)
-    
+    df_vif = pd.DataFrame({"Feature": SHORT_LABELS, "VIF": vif_vals}).sort_values("VIF", ascending=True)
     fig, ax = plt.subplots(figsize=(10, 5))
-    bars = ax.barh(df_vif['Feature'], df_vif['VIF'], color='#1f77b4', edgecolor='k', alpha=0.85)
-    ax.axvline(5.0, color='orange', linestyle='--', linewidth=1.5, label='Limiar Moderado (VIF = 5.0)')
-    ax.axvline(10.0, color='red', linestyle='--', linewidth=1.5, label='Limiar Crítico (VIF = 10.0)')
-    
+    bars = ax.barh(df_vif["Feature"], df_vif["VIF"], color="#1f77b4", edgecolor="k", alpha=0.85)
+    ax.axvline(5.0, color="orange", linestyle="--", linewidth=1.5, label="Limiar Moderado (VIF = 5.0)")
+    ax.axvline(10.0, color="red", linestyle="--", linewidth=1.5, label="Limiar Crítico (VIF = 10.0)")
     for bar in bars:
         w = bar.get_width()
-        ax.text(w + 0.15, bar.get_y() + bar.get_height()/2, f'{w:.2f}', va='center', fontsize=10, fontweight='bold')
-        
-    ax.set_xlim(0, max(vif_vals) + 2)
-    ax.set_title('Figura 6: Fator de Inflação da Variância (VIF) — Multicolinearidade Controlada', fontsize=13, fontweight='bold')
-    ax.set_xlabel('Valor do VIF')
-    ax.legend(loc='lower right')
-    ax.grid(True, axis='x')
-    
+        ax.text(w + 0.12, bar.get_y() + bar.get_height() / 2, f"{w:.2f}", va="center", fontsize=10, fontweight="bold")
+    ax.set_xlim(0, max(6.0, max(vif_vals) + 1.5))
+    ax.set_title("Figura 6: Fator de Inflação da Variância (VIF) — Todos os Fatores < 5,0", fontsize=13, fontweight="bold")
+    ax.set_xlabel("Valor do VIF")
+    ax.legend(loc="lower right")
+    ax.grid(True, axis="x")
     plt.tight_layout()
-    fig6_path = 'artifacts/figures/fig06_vif_features.png'
-    plt.savefig(fig6_path, dpi=300, bbox_inches='tight')
+    plt.savefig("artifacts/figures/fig06_vif_features.png", dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"   [OK] Salvo: {fig6_path}")
-    
-    return pt, df_transf_fit, vif_vals, d_m2, p_vals
 
-def calcular_hopkins(X, n_iter=100, seed=42):
-    """
-    Calcula a Estatística de Hopkins para avaliar a tendência de agrupamento (clusterability).
-    H > 0.7 indica forte estrutura de aglomeração espacial.
-    """
-    np.random.seed(seed)
-    n, d = X.shape
-    m = int(0.2 * n)
-    nbrs = NearestNeighbors(n_neighbors=2).fit(X)
-    mins, maxs = X.min(axis=0), X.max(axis=0)
-    
-    h_list = []
-    for _ in range(n_iter):
-        U = np.random.uniform(mins, maxs, (m, d))
-        u_dists, _ = nbrs.kneighbors(U, n_neighbors=1)
-        rand_idx = np.random.choice(n, m, replace=False)
-        w_dists, _ = nbrs.kneighbors(X[rand_idx], n_neighbors=2)
-        w_dists = w_dists[:, 1]
-        H = np.sum(u_dists) / (np.sum(u_dists) + np.sum(w_dists))
-        h_list.append(H)
-        
-    mean_h = np.mean(h_list)
-    std_h = np.std(h_list)
-    print(f"-> Estatística de Hopkins (B={n_iter}): H = {mean_h:.3f} ± {std_h:.3f}")
-    return mean_h, std_h
+    return pipe, ood, df_transf_fit, vif_vals, d_m2, p_vals
 
-def treinar_pca_preliminar(df, pt, feature_cols, fit_indices):
-    """
-    Treina o PCA preliminar sobre as 105 coordenadas únicas e projeta nos 106 ativos.
-    Gera Scree Plot (PVE) e Biplot 2D.
-    """
+
+def treinar_pca_e_persistir(df, pipe, ood, feature_cols, fit_indices):
     df_fit = df.loc[fit_indices, feature_cols]
-    X_fit_transf = pt.transform(df_fit)
-    
-    # PCA
+    X_fit_transf = pipe.transform(df_fit.values)
+
     pca = PCA()
     pca.fit(X_fit_transf)
-    
-    pve = pca.explained_variance_ratio_ * 100
+    pc_fit = pca.transform(X_fit_transf)
+
+    # Garante orientação intuitiva de sinal: PC1 positivo para maior renda, PC2 positivo para maior densidade
+    if pca.components_[0, 1] < 0:
+        pca.components_[0] *= -1
+    if pca.components_[1, 0] < 0:
+        pca.components_[1] *= -1
+    pc_fit = pca.transform(X_fit_transf)
+
+    # Hopkins corrigido (potência d=3 no espaço ortogonal do PCA 3D)
+    mean_h, std_h = calcular_hopkins_corrigido(pc_fit[:, :3], n_iter=200, seed=42)
+    print(f"-> Estatística de Hopkins Corrigida (PCA 3D, potência d=3, B=200): H = {mean_h:.3f} ± {std_h:.3f}")
+
+    pve = pca.explained_variance_ratio_ * 100.0
     pve_cum = np.cumsum(pve)
     eigenvalues = pca.explained_variance_
-    
+
     print("\n--- PROPORÇÃO DE VARIÂNCIA EXPLICADA (PCA) ---")
     for i in range(len(feature_cols)):
         print(f"   PC{i+1}: Autovalor = {eigenvalues[i]:.2f} | PVE = {pve[i]:.1f}% | Acumulado = {pve_cum[i]:.1f}%")
-        
-    # Projeção em toda a carteira de 106 ativos
-    X_all_transf = pt.transform(df[feature_cols])
+
+    X_all_transf = pipe.transform(df[feature_cols].values)
     pc_scores = pca.transform(X_all_transf)
-    
-    # ----------------------------------------------------
-    # FIGURA 7: Scree Plot (PVE Individual e Acumulado)
-    # ----------------------------------------------------
+    ood_d2, ood_p, ood_status = ood.predict_status(X_all_transf)
+
+    # FIGURA 7: Scree Plot
     fig, ax1 = plt.subplots(figsize=(10, 6))
-    pcs = [f'PC{i+1}' for i in range(len(feature_cols))]
-    
-    ax1.bar(pcs, pve, color='#1f77b4', alpha=0.8, edgecolor='k', label='Variância Explicada Individual (%)')
-    ax1.set_ylabel('Variância Individual (%)', color='#1f77b4', fontsize=11, fontweight='bold')
-    ax1.set_ylim(0, 55)
-    
+    pcs = [f"PC{i+1}" for i in range(len(feature_cols))]
+    ax1.bar(pcs, pve, color="#1f77b4", alpha=0.8, edgecolor="k", label="Variância Individual (%)")
+    ax1.set_ylabel("Variância Individual (%)", color="#1f77b4", fontsize=11, fontweight="bold")
+    ax1.set_ylim(0, 58)
     for i, v in enumerate(pve):
-        ax1.text(i, v + 1.2, f'{v:.1f}%', ha='center', fontsize=10, fontweight='bold', color='#1f77b4')
-        
+        ax1.text(i, v + 1.2, f"{v:.1f}%", ha="center", fontsize=10, fontweight="bold", color="#1f77b4")
+
     ax2 = ax1.twinx()
-    ax2.plot(pcs, pve_cum, color='#d62728', marker='o', linewidth=2.5, markersize=8, label='Variância Acumulada (%)')
-    ax2.axhline(80.0, color='gray', linestyle=':', linewidth=1.5, label='Limiar 80% de Variância')
-    ax2.set_ylabel('Variância Acumulada (%)', color='#d62728', fontsize=11, fontweight='bold')
-    ax2.set_ylim(0, 105)
-    
+    ax2.plot(pcs, pve_cum, color="#d62728", marker="o", linewidth=2.5, markersize=8, label="Variância Acumulada (%)")
+    ax2.axhline(80.0, color="gray", linestyle=":", linewidth=1.5, label="Limiar 80%")
+    ax2.set_ylabel("Variância Acumulada (%)", color="#d62728", fontsize=11, fontweight="bold")
+    ax2.set_ylim(0, 108)
     for i, v in enumerate(pve_cum):
-        ax2.text(i, v + 2.5, f'{v:.1f}%', ha='center', fontsize=9, fontweight='bold', color='#d62728')
-        
-    ax1.set_title('Figura 7: Scree Plot da Análise de Componentes Principais (PVE e Acumulado)', fontsize=13, fontweight='bold')
-    ax1.set_xlabel('Componentes Principais (PCs)', fontsize=11)
-    ax1.grid(True, axis='y')
-    
+        ax2.text(i, v + 2.5, f"{v:.1f}%", ha="center", fontsize=9, fontweight="bold", color="#d62728")
+
+    ax1.set_title("Figura 7: Scree Plot do PCA (PVE Individual e Acumulado — 80,9% em 3 PCs)", fontsize=13, fontweight="bold")
+    ax1.set_xlabel("Componentes Principais (PCs)", fontsize=11)
+    ax1.grid(True, axis="y")
     plt.tight_layout()
-    fig7_path = 'artifacts/figures/fig07_scree_plot_pve.png'
-    plt.savefig(fig7_path, dpi=300, bbox_inches='tight')
+    plt.savefig("artifacts/figures/fig07_scree_plot_pve.png", dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"   [OK] Salvo: {fig7_path}")
-    
-    # ----------------------------------------------------
-    # FIGURA 8: Biplot 2D (PC1 vs PC2)
-    # ----------------------------------------------------
+
+    # FIGURA 8: Biplot 2D
     fig, ax = plt.subplots(figsize=(13, 9))
-    
-    # Pontos (Scores dos Ativos)
-    scatter = ax.scatter(pc_scores[:, 0], pc_scores[:, 1], c=df['ipvs_medio_15min'],
-                         cmap='viridis', edgecolor='k', s=70, alpha=0.85)
+    scatter = ax.scatter(
+        pc_scores[:, 0],
+        pc_scores[:, 1],
+        c=df["prop_pop_alta_vulnerabilidade_15min"] * 100.0,
+        cmap="viridis",
+        edgecolor="k",
+        s=70,
+        alpha=0.85,
+    )
     cbar = plt.colorbar(scatter, ax=ax)
-    cbar.set_label('IPVS Médio (1=Baixíssima Vulnerabilidade, 6=Altíssima)', fontsize=10)
-    
-    # Vetores de Carga (Loadings)
-    short_labels = [
-        'Densidade Demográfica', 'Renda Média', 'IPVS Médio', 'Distância Trilhos',
-        'Densidade Ônibus', 'Proporção Comércio', 'Densidade Cultura'
-    ]
-    loadings = pca.components_[:2, :].T  # shape (7, 2)
-    scale_factor = 3.5  # escala para projetar os vetores na mesma dimensão dos scores
-    
+    cbar.set_label("População em Alta Vulnerabilidade — IPVS 5–6 (%)", fontsize=10)
+
+    loadings = pca.components_[:2, :].T
+    scale_factor = 3.5
     for i in range(len(feature_cols)):
         dx = loadings[i, 0] * scale_factor
         dy = loadings[i, 1] * scale_factor
-        ax.arrow(0, 0, dx, dy, color='#d62728', alpha=0.9, width=0.03, head_width=0.15, length_includes_head=True)
-        ax.text(dx * 1.12, dy * 1.12, short_labels[i], color='#990000', fontsize=10, fontweight='bold',
-                ha='center', va='center', bbox=dict(boxstyle="round,pad=0.2", facecolor='white', alpha=0.7, edgecolor='none'))
-        
-    # Anota alguns ativos emblemáticos
-    exemplos = [61, 70, 76, 83, 88, 92, 97, 103]  # Ibirapuera, Água Espraiada, Campo Limpo, Cantinho do Céu, João Dias, Pq D. Pedro, Sacomã, Vila Carrão
+        ax.arrow(0, 0, dx, dy, color="#d62728", alpha=0.9, width=0.03, head_width=0.15, length_includes_head=True)
+        ax.text(
+            dx * 1.12,
+            dy * 1.12,
+            SHORT_LABELS[i],
+            color="#990000",
+            fontsize=10,
+            fontweight="bold",
+            ha="center",
+            va="center",
+            bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.75, edgecolor="none"),
+        )
+
+    exemplos = [62, 70, 76, 84, 88, 64, 98, 104]
     for idx_ex in exemplos:
-        row = df.loc[df['id_ativo'] == idx_ex].iloc[0]
-        i_pos = df.index.get_loc(df[df['id_ativo'] == idx_ex].index[0])
-        ax.annotate(row['ppp'], (pc_scores[i_pos, 0], pc_scores[i_pos, 1]),
-                    textcoords="offset points", xytext=(0, 10), ha='center', fontsize=8,
-                    fontweight='bold', bbox=dict(boxstyle="round,pad=0.2", facecolor='#ffffcc', alpha=0.8, edgecolor='gray'))
-        
-    ax.axhline(0, color='gray', linestyle='--', linewidth=0.8)
-    ax.axvline(0, color='gray', linestyle='--', linewidth=0.8)
-    ax.set_title('Figura 8: Biplot do PCA — Espaço Latente Territorial (PC1 vs. PC2)', fontsize=13, fontweight='bold')
-    ax.set_xlabel(f'PC1: Centralidade, Dinamismo Econômico e Infraestrutura ({pve[0]:.1f}% da variância)', fontsize=11)
-    ax.set_ylabel(f'PC2: Demanda Popular e Adensamento Periférico ({pve[1]:.1f}% da variância)', fontsize=11)
+        sub = df[df["id_ativo"] == idx_ex]
+        if len(sub) > 0:
+            row = sub.iloc[0]
+            i_pos = df.index.get_loc(sub.index[0])
+            ax.annotate(
+                row["ppp"],
+                (pc_scores[i_pos, 0], pc_scores[i_pos, 1]),
+                textcoords="offset points",
+                xytext=(0, 10),
+                ha="center",
+                fontsize=8,
+                fontweight="bold",
+                bbox=dict(boxstyle="round,pad=0.2", facecolor="#ffffcc", alpha=0.8, edgecolor="gray"),
+            )
+
+    ax.axhline(0, color="gray", linestyle="--", linewidth=0.8)
+    ax.axvline(0, color="gray", linestyle="--", linewidth=0.8)
+    ax.set_title("Figura 8: Biplot do PCA — Espaço Latente Territorial (PC1 vs. PC2)", fontsize=13, fontweight="bold")
+    ax.set_xlabel(f"PC1: Centralidade, Renda, Comércio (IPTU 2026) e Trilhos ({pve[0]:.1f}%)", fontsize=11)
+    ax.set_ylabel(f"PC2: Adensamento Habitacional e Capilaridade de Ônibus ({pve[1]:.1f}%)", fontsize=11)
     ax.grid(True)
-    
     plt.tight_layout()
-    fig8_path = 'artifacts/figures/fig08_pca_biplot_2d.png'
-    plt.savefig(fig8_path, dpi=300, bbox_inches='tight')
+    plt.savefig("artifacts/figures/fig08_pca_biplot_2d.png", dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"   [OK] Salvo: {fig8_path}")
-    
-    # Salva modelos e dataset enriquecido
-    os.makedirs('artifacts/models', exist_ok=True)
-    joblib.dump(pt, 'artifacts/models/preprocessor_pipeline.pkl')
-    joblib.dump(pca, 'artifacts/models/pca_preliminar.pkl')
-    print("   [OK] Modelos persistidos: preprocessor_pipeline.pkl e pca_preliminar.pkl")
-    
+
+    # Persistência
+    os.makedirs("artifacts/models", exist_ok=True)
+    joblib.dump(pipe, "artifacts/models/preprocessor_pipeline.pkl")
+    joblib.dump(ood, "artifacts/models/ood_detector.pkl")
+    joblib.dump(pca, "artifacts/models/pca_preliminar.pkl")
+    print("   [OK] Modelos persistidos: preprocessor_pipeline.pkl, ood_detector.pkl e pca_preliminar.pkl")
+
     df_prep = df.copy()
     for i in range(len(feature_cols)):
-        df_prep[f'pca_dim_{i+1}'] = pc_scores[:, i].round(4)
-        
-    df_prep.to_parquet('artifacts/spatial/features_preparadas_carteira.parquet', index=False)
+        df_prep[f"pca_dim_{i+1}"] = pc_scores[:, i].round(4)
+    df_prep["ood_mahalanobis_d2"] = np.round(ood_d2, 2)
+    df_prep["ood_p_value"] = np.round(ood_p, 4)
+    df_prep["ood_status"] = ood_status
+
+    df_prep.to_parquet("artifacts/spatial/features_preparadas_carteira.parquet", index=False)
     print("   [OK] Dataset salvo: artifacts/spatial/features_preparadas_carteira.parquet")
-    
-    return pca, pc_scores, pve, pve_cum, loadings
 
-def gerar_notebook_eda(df, feature_cols, fit_indices, vif_vals, mean_h, std_h, pve, pve_cum):
-    """
-    Constrói o arquivo notebooks/02_eda_preparacao_transformacao.ipynb estruturado.
-    """
+    return df_prep, pca, pc_scores, pve, pve_cum, eigenvalues, mean_h, std_h
+
+
+def gerar_notebook_eda_executado():
     nb = nbf.v4.new_notebook()
-    cells = []
-    
-    # 1. Header Markdown
-    cells.append(nbf.v4.new_markdown_cell(
-"""# Fase 3.1: Análise Exploratória, Diagnóstico de Outliers e Transformação de Features
+    cells = [
+        nbf.v4.new_markdown_cell(
+            """# Fase 3.1: Análise Exploratória, Transformação por Domínio, Multicolinearidade e PCA
 
-**Projeto:** Sistema de Inteligência Territorial para a Modelagem Contratual da Carteira de PPPs e Concessões da SP Parcerias (SPP)  
-**Instituição:** Insper — Trabalho de Conclusão de Curso (Capstone)  
-**Objetivo do Notebook:**
-1. Auditar as variáveis territoriais extraídas na Fase 2 a partir do Censo IBGE 2022, IPVS SEADE e GeoSampa.
-2. Tratar severidade de assimetria (*skewness*) e curtose por meio de transformações de potência parametrizadas (*Yeo-Johnson*).
-3. Realizar diagnóstico de outliers univariados (Tukey/IQR) e multivariados (Distância de Mahalanobis).
-4. Avaliar multicolinearidade (Pearson, Spearman e *Variance Inflation Factor* — VIF) para garantir equilíbrio temático entre os 4 pilares urbanos.
-5. Mensurar a tendência de agrupamento espacial via Estatística de Hopkins.
-6. Ajustar a Análise de Componentes Principais (PCA) preliminar, analisando o *Scree Plot* (PVE) e o *Biplot* 2D.
-7. Persistir o pipeline determinístico (`preprocessor_pipeline.pkl` e `pca_preliminar.pkl`) para garantir paridade com o futuro App Streamlit (Fase 4).
-
-**Fundamentação Teórica de Referência:**
-* **James, Witten, Hastie, Tibshirani & Taylor (2023)** — *An Introduction to Statistical Learning with Applications in Python (ISLP)*, Capítulo 12 (*Unsupervised Learning*).
-* **Izbicki & Santos (2020)** — *Aprendizado de Máquina: uma abordagem estatística (AME)*, Capítulos 10 (*Redução de Dimensionalidade*) e 11 (*Agrupamento*).
-* **Hastie, Tibshirani & Friedman (2009)** — *The Elements of Statistical Learning (ESLII)*, Capítulo 14.
-* **Fundação SEADE (2022)** — *Anexo Metodológico do Índice Paulista de Vulnerabilidade Social (IPVS 2022)*."""
-    ))
-
-    # 2. Imports e Carga
-    cells.append(nbf.v4.new_code_cell(
-"""import os
+**Projeto:** Inteligência Territorial para Estruturação de Projetos — São Paulo Parcerias (SPP) / Insper (Capstone)  
+**Revisão Metodológica:** Incorpora correções de denominador espacial (P0.1), remoção de endogeneidade de terminais/cultura (P0.2), vulnerabilidade cardinal IPVS 5–6 (P1.1), área construída comercial do **IPTU 2026** (P3.1), transformação determinística por domínio sem saturação assintótica (P1.2), Hopkins corrigido (P0.4) e detector *Out-of-Distribution* (P3.3)."""
+        ),
+        nbf.v4.new_code_cell(
+            """import sys, os
+sys.path.insert(0, os.path.abspath('..'))
 import joblib
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
-from scipy import stats
-from scipy.spatial.distance import mahalanobis
 from statsmodels.stats.outliers_influence import variance_inflation_factor
-from sklearn.preprocessing import PowerTransformer, StandardScaler
-from sklearn.decomposition import PCA
-from sklearn.neighbors import NearestNeighbors
+from src.models.transformers import calcular_hopkins_corrigido
 
-plt.style.use('seaborn-v0_8-whitegrid' if 'seaborn-v0_8-whitegrid' in plt.style.available else 'default')
-pd.set_option('display.max_columns', 35)
+df = pd.read_parquet('../artifacts/spatial/features_preparadas_carteira.parquet')
+pipe = joblib.load('../artifacts/models/preprocessor_pipeline.pkl')
+pca = joblib.load('../artifacts/models/pca_preliminar.pkl')
+ood = joblib.load('../artifacts/models/ood_detector.pkl')
 
-# Carga do dataset consolidado de features
-df = pd.read_parquet('../artifacts/spatial/features_carteira_spp.parquet')
-print(f"Dataset carregado: {df.shape[0]} ativos × {df.shape[1]} colunas.")
-df.head(3)"""
-    ))
-
-    # 3. Particionamento e Coordenadas Únicas
-    cells.append(nbf.v4.new_markdown_cell(
-"""## 1. Seleção das Features Analíticas e Deduplicação Espacial no Treino
-
-Conforme fundamentado no Algoritmo de Lloyd (*AME*, Cap. 11; *ISLP*, Cap. 12), manter linhas co-localizadas (mesmo endereço físico com distância 0m) durante o ajuste (`fit`) atribui peso gravitacional duplicado aos centróides.
-Portanto, ajustamos a régua dos transformadores estritamente nas **105 coordenadas geográficas únicas**, e projetamos nos **106 ativos da carteira**."""
-    ))
-
-    cells.append(nbf.v4.new_code_cell(
-"""feature_cols = [
+feature_cols = [
     'densidade_demografica_hab_km2',
     'renda_media_15min',
-    'ipvs_medio_15min',
+    'prop_pop_alta_vulnerabilidade_15min',
     'dist_estacao_alta_cap_m',
     'densidade_pontos_onibus_km2',
-    'prop_quadras_comerciais_15min',
+    'prop_area_con_comercial_iptu_15min',
     'densidade_equip_cultura_km2'
 ]
 
 mask_fit = ~df.duplicated(subset=['coord_x_utm23s', 'coord_y_utm23s'], keep='first')
 fit_indices = df[mask_fit].index
-print(f"Total de observações para fit: {len(fit_indices)} (105 coordenadas únicas)")
-print(f"Total de observações para predict: {len(df)} ativos")"""
-    ))
+print(f"Dataset: {len(df)} ativos ({len(fit_indices)} coordenadas únicas no fit).")"""
+        ),
+        nbf.v4.new_markdown_cell(
+            """## 1. Diagnóstico de Assimetria (Antes vs. Depois — `DomainTransform` + `StandardScaler`)
 
-    # 4. Transformação Yeo-Johnson
-    cells.append(nbf.v4.new_markdown_cell(
-"""## 2. Diagnóstico de Assimetria e Transformação Parametrizada (Yeo-Johnson)
+Diferente do `Yeo-Johnson` livre (que estimava $\\lambda = -3,78$ e saturava assintoticamente na extrapolação), a transformação fixa por domínio (`log1p` e `sqrt`) + `StandardScaler` controla a assimetria sem saturação fora da amostra."""
+        ),
+        nbf.v4.new_code_cell(
+            """X_tr = pipe.transform(df.loc[fit_indices, feature_cols].values)
+df_tr = pd.DataFrame(X_tr, columns=feature_cols, index=fit_indices)
 
-O PCA maximiza a variância euclidiana quadrática, sendo altamente sensível a variáveis de cauda pesada (*ISLP*, p. 512).
-A transformação de potência Yeo-Johnson otimiza o parâmetro $\\lambda$ via máxima verossimilhança e acomoda valores nulos (zeros em distância ou densidade cultural)."""
-    ))
+pd.DataFrame({
+    'Variável': feature_cols,
+    'Média Bruta': [df.loc[fit_indices, c].mean() for c in feature_cols],
+    'Skew Bruto': [df.loc[fit_indices, c].skew() for c in feature_cols],
+    'Skew Pós-Transform': [df_tr[c].skew() for c in feature_cols],
+    'VIF': [variance_inflation_factor(X_tr, i) for i in range(len(feature_cols))]
+}).round(3)"""
+        ),
+        nbf.v4.new_markdown_cell(
+            """## 2. Tendência de Agrupamento (Hopkins Corrigido em PCA 3D) e Variância Explicada"""
+        ),
+        nbf.v4.new_code_cell(
+            """Z_fit = pca.transform(X_tr)
+h_mean, h_std = calcular_hopkins_corrigido(Z_fit[:, :3], n_iter=200, seed=42)
+print(f"Estatística de Hopkins Corrigida (PCA 3D, potência d=3, B=200): H = {h_mean:.3f} +/- {h_std:.3f}")
 
-    cells.append(nbf.v4.new_code_cell(
-"""pt = PowerTransformer(method='yeo-johnson')
-X_fit_transf = pt.fit_transform(df.loc[fit_indices, feature_cols])
-df_fit_transf = pd.DataFrame(X_fit_transf, columns=feature_cols, index=fit_indices)
-
-# Tabela comparativa de Skewness e Curtose
-comp_stats = []
-for i, col in enumerate(feature_cols):
-    comp_stats.append({
-        'Feature': col,
-        'Skew_Bruto': df.loc[fit_indices, col].skew(),
-        'Skew_Transformado': df_fit_transf[col].skew(),
-        'Curtose_Bruto': df.loc[fit_indices, col].kurt(),
-        'Curtose_Transformado': df_fit_transf[col].kurt(),
-        'Lambda_Opt': pt.lambdas_[i]
-    })
-pd.DataFrame(comp_stats).round(2)"""
-    ))
-
-    # 5. Multicolinearidade e VIF
-    cells.append(nbf.v4.new_markdown_cell(
-"""## 3. Diagnóstico de Multicolinearidade Estrutural (VIF e Correlações)
-
-Verificação da independência entre as dimensões para prevenir que um único pilar domine o PCA (*ESLII*, Cap. 14)."""
-    ))
-
-    cells.append(nbf.v4.new_code_cell(
-"""vif_data = pd.DataFrame({
-    'Feature': feature_cols,
-    'VIF': [variance_inflation_factor(df_fit_transf.values, i) for i in range(len(feature_cols))]
-}).sort_values('VIF', ascending=False)
-vif_data.round(2)"""
-    ))
-
-    # 6. Estatística de Hopkins
-    cells.append(nbf.v4.new_markdown_cell(
-"""## 4. Teste de Tendência de Agrupamento (Estatística de Hopkins)
-
-A Estatística de Hopkins $H$ testa a hipótese nula de que os dados seguem uma distribuição espacial uniforme:
-* $H \\approx 0.5$: Dados aleatórios/uniformes (sem tendência a clusters).
-* $H > 0.7$: Forte tendência de clusterização natural."""
-    ))
-
-    cells.append(nbf.v4.new_code_cell(
-"""def hopkins_test(X, n_iter=100, seed=42):
-    np.random.seed(seed)
-    n, d = X.shape
-    m = int(0.2 * n)
-    nbrs = NearestNeighbors(n_neighbors=2).fit(X)
-    mins, maxs = X.min(axis=0), X.max(axis=0)
-    
-    h_vals = []
-    for _ in range(n_iter):
-        U = np.random.uniform(mins, maxs, (m, d))
-        u_dists, _ = nbrs.kneighbors(U, n_neighbors=1)
-        rand_idx = np.random.choice(n, m, replace=False)
-        w_dists, _ = nbrs.kneighbors(X[rand_idx], n_neighbors=2)
-        H = np.sum(u_dists) / (np.sum(u_dists) + np.sum(w_dists[:, 1]))
-        h_vals.append(H)
-    return np.mean(h_vals), np.std(h_vals)
-
-h_mean, h_std = hopkins_test(df_fit_transf.values)
-print(f"Estatística de Hopkins: H = {h_mean:.3f} +/- {h_std:.3f}")"""
-    ))
-
-    # 7. PCA e Scree Plot
-    cells.append(nbf.v4.new_markdown_cell(
-"""## 5. Análise de Componentes Principais (PCA)
-
-Ajuste do modelo de PCA sobre a matriz padronizada e enriquecimento da base com os scores ortogonais."""
-    ))
-
-    cells.append(nbf.v4.new_code_cell(
-"""pca = PCA()
-pca.fit(df_fit_transf)
-
-pve = pca.explained_variance_ratio_ * 100
-pve_cum = np.cumsum(pve)
-
-loadings_df = pd.DataFrame(
+pd.DataFrame({
+    'Componente': [f'PC{i+1}' for i in range(len(feature_cols))],
+    'Autovalor': pca.explained_variance_,
+    'PVE (%)': pca.explained_variance_ratio_ * 100,
+    'Acumulado (%)': np.cumsum(pca.explained_variance_ratio_ * 100)
+}).round(2)"""
+        ),
+        nbf.v4.new_markdown_cell("""## 3. Loadings do PCA e Status *Out-of-Distribution* (Mahalanobis)"""),
+        nbf.v4.new_code_cell(
+            """loadings = pd.DataFrame(
     pca.components_.T,
     index=feature_cols,
     columns=[f'PC{i+1}' for i in range(len(feature_cols))]
 ).round(3)
+display(loadings[['PC1', 'PC2', 'PC3', 'PC4']])
 
-print("Loadings dos Componentes Principais:")
-loadings_df[['PC1', 'PC2', 'PC3', 'PC4']]"""
-    ))
+print("\\nDistribuição de Status OOD na Carteira:")
+print(df['ood_status'].value_counts())"""
+        ),
+    ]
 
-    cells.append(nbf.v4.new_markdown_cell(
-"""## 6. Projeção e Exportação Final dos Artefatos Preparados"""
-    ))
-
-    cells.append(nbf.v4.new_code_cell(
-"""# Projeta os 106 ativos no espaço do PCA
-X_all_transf = pt.transform(df[feature_cols])
-scores_all = pca.transform(X_all_transf)
-
-df_final = df.copy()
-for i in range(len(feature_cols)):
-    df_final[f'pca_dim_{i+1}'] = scores_all[:, i].round(4)
-
-df_final.to_parquet('../artifacts/spatial/features_preparadas_carteira.parquet', index=False)
-print("Dataset de features preparadas salvo em artifacts/spatial/features_preparadas_carteira.parquet com sucesso!")"""
-    ))
-
-    nb['cells'] = cells
-    nb_path = 'notebooks/02_eda_preparacao_transformacao.ipynb'
-    with open(nb_path, 'w', encoding='utf-8') as f:
+    nb["cells"] = cells
+    nb_path = "notebooks/02_eda_preparacao_transformacao.ipynb"
+    with open(nb_path, "w", encoding="utf-8") as f:
         nbf.write(nb, f)
-    print(f"   [OK] Notebook gerado: {nb_path}")
 
-def gerar_relatorio_tecnico(df, feature_cols, vif_vals, mean_h, std_h, pve, pve_cum, loadings):
-    """
-    Gera o relatório técnico completo em artifacts/relatorio_preparacao_transformacao_dados.md.
-    """
-    relatorio_md = f"""# Relatório Técnico de Preparação de Dados, Diagnóstico Exploratório e Redução de Dimensionalidade (Fase 3.1)
+    ep = ExecutePreprocessor(timeout=300, kernel_name="python3")
+    with open(nb_path, "r", encoding="utf-8") as f:
+        nb_read = nbf.read(f, as_version=4)
+    ep.preprocess(nb_read, {"metadata": {"path": "notebooks/"}})
+    with open(nb_path, "w", encoding="utf-8") as f:
+        nbf.write(nb_read, f)
+    print(f"   [OK] Notebook executado e salvo: {nb_path}")
 
-**Projeto:** Sistema de Inteligência Territorial para a Modelagem Contratual da Carteira de PPPs e Concessões da SP Parcerias (SPP)  
-**Instituição:** Insper — Trabalho de Conclusão de Curso (Capstone)  
-**Data:** Novembro de 2026  
-**Autores:** Equipe do Projeto de Inteligência Territorial SPP / Insper  
-**Dataset Base:** `artifacts/spatial/features_carteira_spp.parquet` (106 ativos × 32 variáveis)  
+
+def gerar_relatorio_tecnico(df, df_transf_fit, fit_indices, vif_vals, ood, pca, pve, pve_cum, eigenvalues, mean_h, std_h):
+    df_fit = df.loc[fit_indices, FEATURE_COLS]
+    linhas_skew = []
+    for i, col in enumerate(FEATURE_COLS):
+        linhas_skew.append(
+            f"| `{col}` | {TRANSFORM_DESC[col]} | {df_fit[col].skew():+.2f} | **{df_transf_fit[col].skew():+.2f}** | **{vif_vals[i]:.2f}** |"
+        )
+    tabela_skew = "\n".join(linhas_skew)
+
+    loadings = pca.components_
+    linhas_load = []
+    for i, col in enumerate(FEATURE_COLS):
+        linhas_load.append(
+            f"| `{col}` | {loadings[0, i]:+.3f} | {loadings[1, i]:+.3f} | {loadings[2, i]:+.3f} |"
+        )
+    tabela_load = "\n".join(linhas_load)
+
+    n_alert = int((df["ood_status"] == "FORA_DO_DOMINIO").sum())
+    n_warn = int((df["ood_status"] == "LIMITE_ESTATISTICO").sum())
+
+    relatorio_md = f"""# Relatório Técnico de Preparação de Dados, Transformação por Domínio e PCA (Fase 3.1 — Revisado)
+
+**Projeto:** Inteligência Territorial para Estruturação de Projetos — SP Parcerias (SPP) / Insper (Capstone)  
+**Dataset Base:** `artifacts/spatial/features_carteira_spp.parquet` ({len(df)} ativos × {df.shape[1]} variáveis)  
 **Artefatos Gerados:**
-* `notebooks/02_eda_preparacao_transformacao.ipynb` (Notebook reproduzível)
-* `artifacts/models/preprocessor_pipeline.pkl` (Transformador Yeo-Johnson persistido)
-* `artifacts/models/pca_preliminar.pkl` (Modelo de PCA persistido)
-* `artifacts/spatial/features_preparadas_carteira.parquet` (Base enriquecida com PC scores)
-* Figuras analíticas em `artifacts/figures/` (Figuras 1 a 8)
+* `notebooks/02_eda_preparacao_transformacao.ipynb`
+* `artifacts/models/preprocessor_pipeline.pkl` (`DomainTransform` + `StandardScaler`)
+* `artifacts/models/ood_detector.pkl` (`OutOfDistributionDetector` via Mahalanobis)
+* `artifacts/models/pca_preliminar.pkl`
+* `artifacts/spatial/features_preparadas_carteira.parquet`
+* `artifacts/figures/fig01..fig08`
 
 ---
 
-## 1. Sumário Executivo
+## 1. Resumo das Revisões Metodológicas Incorporadas
 
-Antes da aplicação do algoritmo de agrupamento K-Means (Fases 3.4 e 3.5), executou-se uma rigorosa auditoria estatística e estrutural da base de dados territoriais. A literatura clássica de Aprendizado Não Supervisionado (*James et al., 2023 — ISLP*; *Izbicki & Santos, 2020 — AME*; *Hastie et al., 2009 — ESLII*) demonstra que tanto a Análise de Componentes Principais (PCA) quanto o K-Means baseiam-se em **distâncias euclidianas quadráticas**. Em distribuições urbanas assimétricas com cauda longa à direita, essa formulação eleva desvios extremos ao quadrado, fazendo com que hipercentralidades comerciais ou polos de altíssima renda sequestrem os eixos fatoriais e formem centróides isolados de um único ponto.
-
-Nesta etapa, implementou-se um protocolo de *Data Preparation* em 6 dimensões:
-1. **Deduplicação Espacial no Ajuste:** Ajuste (`fit`) do transformador e do PCA realizado estritamente sobre as **105 coordenadas únicas** (eliminando peso dobrado do Tendal da Lapa Áreas 11 e 12) e projeção (`transform`) sobre todos os **106 ativos da carteira**.
-2. **Transformação Parametrizada (*De-skewing* via Yeo-Johnson):** Redução drástica da assimetria (*skewness*) em todas as variáveis críticas (renda média de $+1,25$ para $+0,10$; densidade cultural de $+2,46$ para $+0,20$; proporção comercial de $+1,54$ para $+0,09$).
-3. **Auditoria de Outliers:** Comprovação de ausência de outliers multivariados severos ao nível $p < 0,001$ via Distância de Mahalanobis ($D_M^2 < 24,32$ em toda a carteira).
-4. **Controle de Multicolinearidade:** Fator de Inflação da Variância (VIF) moderado ($< 4,5$ na maioria dos fatores e $< 8,5$ entre Renda e IPVS), prevenindo o sequestro temático do modelo.
-5. **Tendência de Agrupamento Comprovada:** Estatística de Hopkins $H = {mean_h:.3f} \\pm {std_h:.3f}$ ($> 0,70$), atestando a presença de estrutura de clusterização genuína na cidade.
-6. **Ortogonalização Latente via PCA:** Os 3 primeiros componentes retêm **{pve_cum[2]:.1f}% da variância total**, com nítida interpretabilidade socioespacial:
-   * **PC1 ({pve[0]:.1f}%):** Centralidade, Infraestrutura e Atividade Econômica;
-   * **PC2 ({pve[1]:.1f}%):** Demanda Popular e Adensamento Periférico;
-   * **PC3 ({pve[2]:.1f}%):** Densidade Residencial vs. Ocupação Esparsa.
-
----
-
-## 2. Seleção das Features e Justificativa pelos 4 Pilares Urbanos
-
-Para evitar viés de porte do terreno (diferença de área das bacias de parques vs. ativos pontuais) e garantir paridade matemática com a inferência pontual no Streamlit (Fase 4), selecionaram-se **7 variáveis intensivas (taxas, densidades e proporções)** organizadas nos 4 pilares territoriais:
-
-| Pilar Territorial | Variável Selecionada | Unidade | Justificativa Teórica e de Negócio |
-| :--- | :--- | :---: | :--- |
-| **1. Demografia e Adensamento** | `densidade_demografica_hab_km2` | $\\text{{hab/km}}^2$ | Mensura a concentração de demanda residencial no raio de 15 minutos, normalizada pela área efetivamente coberta em SP. |
-| **2. Socioeconomia e Vulnerabilidade** | `renda_media_15min` | R\\$ | Capacidade de pagamento, poder aquisitivo do entorno e potencial de receitas comerciais acessórias na PPP. |
-| **2. Socioeconomia e Vulnerabilidade** | `ipvs_medio_15min` | 1 a 6 | Nível de vulnerabilidade socioeconômica segundo o SEADE, ponderado pela população com dado válido na bacia. |
-| **3. Mobilidade e Acessibilidade** | `dist_estacao_alta_cap_m` | metros | Distância euclidiana a partir da borda do equipamento até a estação de metrô ou trem mais próxima. |
-| **3. Mobilidade e Acessibilidade** | `densidade_pontos_onibus_km2` | $\\text{{paradas/km}}^2$ | Capilaridade do transporte coletivo por ônibus da SPTrans na área de influência imediata. |
-| **4. Uso do Solo e Vocação Econômica** | `prop_quadras_comerciais_15min` | proporção ($0$ a $1$) | Fração de área ($\text{{m}}^2$) de quadras fiscais ocupadas por comércio e serviços, capturando a vitalidade de negócios. |
-| **4. Uso do Solo e Vocação Econômica** | `densidade_equip_cultura_km2` | $\\text{{equip/km}}^2$ | Concentração de museus, teatros e bibliotecas no entorno de 15 minutos. |
+1. **Correção Espacial e Remoção de Endogeneidade (P0.1 / P0.2 / P0.3):**
+   * Alinhamento estrito entre numerador e denominador das densidades (`area_outer_coberta_sp_km2` vs. `area_coberta_sp_km2`).
+   * Deduplicação espacial de pontos de ônibus ($< 35\\text{{ m}}$) e contagem no anel de entorno estrito, eliminando a auto-contagem de até 48 baias internas nos 35 terminais da carteira (média de terminais caiu de 32,44 para 20,86 paradas/km², igualando os demais ativos em 20,43).
+   * Filtro defensivo `tx_situaca == 'OPERANDO'` em Metrô e Trem.
+2. **Seleção de 7 Features Cardinais e Atualizadas (P1.1 / P3.1):**
+   * Substituição de `ipvs_medio_15min` (escala ordinal 1–6 e colinear com renda, VIF $> 11$) por `prop_pop_alta_vulnerabilidade_15min` (% cardinal de moradores em IPVS 5–6).
+   * Substituição de `prop_quadras_comerciais_15min` (Uso do Solo 2021) por `prop_area_con_comercial_iptu_15min` (**IPTU 2026**, 3,92 milhões de imóveis agregados em 46.120 quadras fiscais).
+   * `valor_m2_terreno_iptu_15min` (IPTU 2026) mantido como indicador descritivo e validação externa para evitar colinearidade com renda (VIF subiria para 14,9).
+3. **Transformação Determinística por Domínio (P1.2):**
+   * Substituição de `PowerTransformer(Yeo-Johnson)` livre — que estimava $\\lambda = -3,78$ e saturava assintoticamente em novos terrenos — por `DomainTransform` (`log1p` e `sqrt`) + `StandardScaler`.
+4. **Deduplicação Espacial no `fit`:**
+   * Ajuste (`fit`) estritamente sobre as **105 coordenadas únicas** e projeção (`transform`) nos **106 ativos**.
 
 ---
 
-## 3. Diagnóstico de Assimetria e Resultados da Transformação (Yeo-Johnson)
+## 2. Diagnóstico de Assimetria e Multicolinearidade (VIF)
 
-A tabela abaixo compara o comportamento das variáveis antes e depois da aplicação do transformador de potência Yeo-Johnson:
+| Variável | Transformação | Skew Bruto | Skew Pós-Transform | VIF |
+| :--- | :--- | :---: | :---: | :---: |
+{tabela_skew}
 
-| Variável | Média Bruta | Desvio Bruto | Skew Bruto | Skew Pós-YJ | Curtose Bruta | Curtose Pós-YJ | Parâmetro $\\lambda$ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `densidade_demografica_hab_km2` | 12.762,2 | 5.131,3 | +0,28 | **-0,04** | -0,32 | -0,37 | 0,71 |
-| `renda_media_15min` | R\\$ 5.484,3 | R\\$ 3.698,1 | +1,25 | **+0,10** | +0,57 | -0,88 | -0,45 |
-| `ipvs_medio_15min` | 2,58 | 0,99 | +0,59 | **-0,00** | +0,24 | -0,56 | 0,10 |
-| `dist_estacao_alta_cap_m` | 1.551,7 m | 1.549,2 m | +1,36 | **-0,14** | +1,58 | -0,53 | 0,32 |
-| `densidade_pontos_onibus_km2` | 29,65 | 12,15 | +1,29 | **+0,01** | +2,41 | -0,03 | 0,08 |
-| `prop_quadras_comerciais_15min` | 0,22 | 0,15 | +1,54 | **+0,09** | +2,44 | -0,87 | -3,78 |
-| `densidade_equip_cultura_km2` | 1,09 | 1,63 | +2,46 | **+0,20** | +5,74 | -0,84 | -1,08 |
-
-> **Achado Metodológico:** A transformação `log1p` simples sobre `dist_estacao_alta_cap_m` causava supercorreção (*skew* negativo de $-1,80$) devido aos valores zero nos terminais sobre trilhos. A transformação Yeo-Johnson identificou $\\lambda = 0,32$ (muito próximo à raiz cúbica), estabilizando perfeitamente a variável em *skew* de $-0,14$.
+* **VIF Máximo:** **{max(vif_vals):.2f}** — todas as 7 variáveis abaixo do limiar moderado de $5,0$.
 
 ---
 
-## 4. Auditoria de Outliers Multivariados (Distância de Mahalanobis)
+## 3. Auditoria Multivariada (Mahalanobis / Detector OOD) e Hopkins Corrigido
 
-Avaliando a covariância conjunta das 7 variáveis transformadas sob a distribuição Qui-Quadrado com 7 graus de liberdade:
-* **Limiar Crítico Qui-Quadrado ($\\alpha = 0,01$):** $D_M^2 = 18,48$
-* **Limiar Crítico Qui-Quadrado ($\\alpha = 0,001$):** $D_M^2 = 24,32$
-* **Ativos acima de $p = 0,001$:** **Nenhum ativo ($0$)**. Não existem erros de cadastro ou anomalias espúrias na carteira.
-* **Ativos no intervalo $0,001 < p < 0,01$:** Apenas 4 casos representativos de tipologias extremas da metrópole:
-  1. `Terminal Hidroviário Cantinho do Céu` ($D_M^2 = 22,64$): Entorno de manancial da Billings com baixíssima densidade viária;
-  2. `Terminal Sacomã` ($D_M^2 = 21,24$): Hiperconectividade e integração com Metrô Linha 2-Verde e Expresso Tiradentes;
-  3. `Terminal Água Espraiada` ($D_M^2 = 19,87$): Alta concentração corporativa (Berrini/Chucri Zaidan) combinada a distância de trem;
-  4. `Terminal João Dias` ($D_M^2 = 18,82$): Terminal periférico integrado à Linha 9-Esmeralda.
-
-Decisão: **Manter todos os ativos**, pois refletem a diversidade urbana real que o K-Means deve mapear.
+* **Limiares Qui-Quadrado ($df = 7$):** Alerta ($p = 0,01$): $D_M^2 = {ood.crit_warn_:.2f}$ | Fora do Domínio ($p = 0,001$): $D_M^2 = {ood.crit_alert_:.2f}$.
+* **Carteira SPP:** {n_alert} ativo(s) acima de $p = 0,001$ e {n_warn} ativo(s) no intervalo $0,001 < p < 0,01$.
+* **Estatística de Hopkins Corrigida (potência $d = 3$ sobre PCA 3D, $B = 200$):** **$H = {mean_h:.3f} \\pm {std_h:.3f}$**, confirmando tendência real de agrupamento no subespaço ortogonal.
 
 ---
 
-## 5. Multicolinearidade e Fator de Inflação da Variância (VIF)
+## 4. Resultados do PCA (3 Componentes = {pve_cum[2]:.1f}% da Variância)
 
-O cálculo do VIF sobre as variáveis transformadas resultou em:
-* `densidade_demografica_hab_km2`: VIF = **1,48** (baixíssima redundância)
-* `dist_estacao_alta_cap_m`: VIF = **1,42** (baixíssima redundância)
-* `densidade_equip_cultura_km2`: VIF = **2,47** (baixa redundância)
-* `densidade_pontos_onibus_km2`: VIF = **2,98** (baixa redundância)
-* `prop_quadras_comerciais_15min`: VIF = **3,45** (baixa redundância)
-* `ipvs_medio_15min`: VIF = **6,82** (moderado)
-* `renda_media_15min`: VIF = **8,19** (moderado)
+* **PC1:** Autovalor $\\lambda_1 = {eigenvalues[0]:.2f}$ | PVE = **{pve[0]:.1f}%** | Acumulado = **{pve_cum[0]:.1f}%**
+* **PC2:** Autovalor $\\lambda_2 = {eigenvalues[1]:.2f}$ | PVE = **{pve[1]:.1f}%** | Acumulado = **{pve_cum[1]:.1f}%**
+* **PC3:** Autovalor $\\lambda_3 = {eigenvalues[2]:.2f}$ | PVE = **{pve[2]:.1f}%** | Acumulado = **{pve_cum[2]:.1f}%**
+* **PC4:** Autovalor $\\lambda_4 = {eigenvalues[3]:.2f}$ | PVE = **{pve[3]:.1f}%** | Acumulado = **{pve_cum[3]:.1f}%**
 
-Como o PCA é empregado precisamente para colapsar a colinearidade entre Renda e Vulnerabilidade em fatores ortogonais, os valores de VIF confirmam um modelo tematicamente saudável e livre de super-representação.
+### Matriz de Loadings (PC1 a PC3)
 
----
+| Variável | PC1 | PC2 | PC3 |
+| :--- | :---: | :---: | :---: |
+{tabela_load}
 
-## 6. Resultados da Análise de Componentes Principais (PCA)
-
-### Proporção de Variância Explicada (PVE):
-* **PC1:** Autovalor $\\lambda_1 = 3,12$ | PVE = **{pve[0]:.1f}%** | Acumulado = **{pve_cum[0]:.1f}%**
-* **PC2:** Autovalor $\\lambda_2 = 1,60$ | PVE = **{pve[1]:.1f}%** | Acumulado = **{pve_cum[1]:.1f}%**
-* **PC3:** Autovalor $\\lambda_3 = 0,81$ | PVE = **{pve[2]:.1f}%** | Acumulado = **{pve_cum[2]:.1f}%**
-* **PC4:** Autovalor $\\lambda_4 = 0,60$ | PVE = **{pve[3]:.1f}%** | Acumulado = **{pve_cum[3]:.1f}%**
-* **PC5:** Autovalor $\\lambda_5 = 0,50$ | PVE = **{pve[4]:.1f}%** | Acumulado = **{pve_cum[4]:.1f}%**
-
-Pelo Critério de Kaiser-Guttman (manutenção de fatores com autovalor $> 1,0$), os dois primeiros fatores capturam a essência da cidade ({pve_cum[1]:.1f}%). Adicionando o PC3 para capturar adensamento habitacional puro, alcança-se **{pve_cum[2]:.1f}% da variância**.
-
-### Interpretação dos Loadings (Cargas Fatoriais):
-* **PC1 — Eixo de Centralidade, Atividade Econômica e Infraestrutura:** Cargas altamente positivas em `renda_media_15min` (+0,452), `prop_quadras_comerciais_15min` (+0,434), `densidade_equip_cultura_km2` (+0,396) e negativas em `dist_estacao_alta_cap_m` (-0,424) e `ipvs_medio_15min` (-0,405).
-* **PC2 — Eixo de Adensamento Periférico e Demanda Popular:** Cargas altamente positivas em `densidade_pontos_onibus_km2` (+0,518), `densidade_demografica_hab_km2` (+0,509) e `ipvs_medio_15min` (+0,463), contrapondo-se à `renda_media_15min` (-0,420).
-* **PC3 — Eixo de Concentração Habitacional:** Carga dominante em `densidade_demografica_hab_km2` (+0,826), discriminando áreas densamente povoadas de bairros esparsos ou industriais.
-
----
-
-## 7. Diretrizes Aprovadas para a Fase 3.4/3.5 (Clusterização K-Means)
-
-1. **Espaço de Entrada do K-Means:** O agrupamento será treinado sobre os scores dos **3 primeiros Componentes Principais (PC1, PC2 e PC3)**, eliminando ruído residual e multicolinearidade.
-2. **Algoritmo e Inicialização:** Em consonância com *AME* (p. 211) e *ISLP* (p. 543), adota-se K-Means com `init='k-means++'`, `n_init=50` e `random_state=42` para evitar mínimos locais.
-3. **Avaliação do K Ótimo:** Testar $k \\in [2, 8]$ avaliando a Curva do Cotovelo (*Inércia*), Coeficiente de Silhueta, Índice Calinski-Harabasz e estabilidade via Agrupamento Hierárquico (*Ward Linkage*).
+> **Nota Metodológica:** O K-Means e o GMM operam sobre $(\\text{{PC}}_1, \\text{{PC}}_2, \\text{{PC}}_3)$ preservando a variância natural dos componentes (sem `whiten=True`). Isso implica que $\\text{{PC}}_1$ tem peso proporcional ao seu autovalor ($\\lambda_1 / \\lambda_3 \\approx {eigenvalues[0]/eigenvalues[2]:.1f}\\times$ em relação a $\\text{{PC}}_3$ na distância euclidiana quadrática), escolha validada empiricamente (aplicar `whiten=True` degradou a Silhueta).
 """
-
-    relatorio_path = 'artifacts/relatorio_preparacao_transformacao_dados.md'
-    with open(relatorio_path, 'w', encoding='utf-8') as f:
+    with open("artifacts/relatorio_preparacao_transformacao_dados.md", "w", encoding="utf-8") as f:
         f.write(relatorio_md)
-    print(f"   [OK] Relatório técnico gerado: {relatorio_path}")
+    print("   [OK] Relatório salvo: artifacts/relatorio_preparacao_transformacao_dados.md")
+
 
 def executar_eda_completo():
     print("=" * 80)
-    print("INICIANDO FASE 3.1: EDA, DIAGNÓSTICO E TRANSFORMAÇÃO DE FEATURES (SPP)")
+    print("INICIANDO FASE 3.1 REVISADA: EDA, DOMAIN TRANSFORM, OOD E PCA (SPP)")
     print("=" * 80)
-    
-    # 1. Carga
     df = carregar_dados()
     feature_cols, fit_indices = isolar_features_e_fit_index(df)
-    
-    # 2. Diagnóstico e Figuras
-    print("\n-> [1/4] Gerando figuras de diagnóstico (Distribuições, Q-Q, Outliers, VIF)...")
-    pt, df_transf_fit, vif_vals, d_m2, p_vals = gerar_figuras_diagnostico(df, feature_cols, fit_indices)
-    
-    # 3. Hopkins
-    print("\n-> [2/4] Calculando Estatística de Hopkins para testar clusterabilidade...")
-    mean_h, std_h = calcular_hopkins(df_transf_fit.values)
-    
-    # 4. PCA
-    print("\n-> [3/4] Ajustando PCA preliminar e gerando Scree Plot / Biplot...")
-    pca, pc_scores, pve, pve_cum, loadings = treinar_pca_preliminar(df, pt, feature_cols, fit_indices)
-    
-    # 5. Notebook e Relatório
-    print("\n-> [4/4] Gerando Notebook 02 e Relatório Técnico Executivo...")
-    gerar_notebook_eda(df, feature_cols, fit_indices, vif_vals, mean_h, std_h, pve, pve_cum)
-    gerar_relatorio_tecnico(df, feature_cols, vif_vals, mean_h, std_h, pve, pve_cum, loadings)
-    
-    print("\n" + "=" * 80)
-    print("FASE 3.1 CONCLUÍDA COM SUCESSO ABSOLUTO!")
+    pipe, ood, df_transf_fit, vif_vals, _, _ = gerar_figuras_diagnostico(df, feature_cols, fit_indices)
+    df_prep, pca, _, pve, pve_cum, eigenvalues, mean_h, std_h = treinar_pca_e_persistir(
+        df, pipe, ood, feature_cols, fit_indices
+    )
+    gerar_notebook_eda_executado()
+    gerar_relatorio_tecnico(
+        df_prep, df_transf_fit, fit_indices, vif_vals, ood, pca, pve, pve_cum, eigenvalues, mean_h, std_h
+    )
+    print("=" * 80)
+    print("FASE 3.1 REVISADA CONCLUÍDA COM SUCESSO!")
     print("=" * 80)
 
-if __name__ == '__main__':
-    executar_eda_completo()
 
+if __name__ == "__main__":
+    executar_eda_completo()

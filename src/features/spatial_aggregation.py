@@ -14,27 +14,32 @@ def count_points_in_territory(points_gdf: gpd.GeoDataFrame, territory_gdf: gpd.G
         return pd.Series(0, index=territory_gdf.index)
     joined = gpd.sjoin(points_gdf, territory_gdf, how="inner", predicate="within")
     counts = joined.groupby('index_right').size()
-    return territory_gdf.index.map(counts).fillna(0).astype(int)
+    return pd.Series(territory_gdf.index.map(counts), index=territory_gdf.index).fillna(0).astype(int)
 
 def compute_commercial_ratio(quadras_gdf: gpd.GeoDataFrame, territory_gdf: gpd.GeoDataFrame) -> pd.Series:
     """
-    Calcula a proporção de quadras comerciais contidas/interceptadas em cada polígono territorial.
+    Calcula a proporção exata de área (m²) de quadras comerciais e de serviços
+    intersectadas em cada polígono territorial (alinhado com calcular_bacias_spp.py).
     """
     if quadras_gdf.empty or territory_gdf.empty:
         return pd.Series(0.0, index=territory_gdf.index)
-        
+
     quadras = quadras_gdf.copy()
     quadras['is_comercial'] = quadras['tx_uso_h_p'].str.contains('Comércio', case=False, na=False).astype(int)
-    
-    # Cruzamento dos centróides das quadras com os polígonos territoriais
-    quadras_pts = gpd.GeoDataFrame(
-        {'is_comercial': quadras['is_comercial']},
-        geometry=quadras.geometry.centroid,
-        crs=quadras.crs
+
+    terr = territory_gdf[['geometry']].copy()
+    terr['_terr_idx'] = territory_gdf.index
+
+    over = gpd.overlay(quadras[['is_comercial', 'geometry']], terr, how='intersection')
+    if over.empty:
+        return pd.Series(0.0, index=territory_gdf.index)
+
+    over['area_m2'] = over.geometry.area
+    over['area_com_m2'] = over['area_m2'] * over['is_comercial']
+    grouped = over.groupby('_terr_idx').agg(
+        area_total=('area_m2', 'sum'),
+        area_com=('area_com_m2', 'sum'),
     )
-    
-    joined = gpd.sjoin(quadras_pts, territory_gdf, how='inner', predicate='within')
-    grouped = joined.groupby('index_right')['is_comercial'].agg(['count', 'sum'])
-    ratio = (grouped['sum'] / grouped['count']).fillna(0.0)
-    return territory_gdf.index.map(ratio).fillna(0.0)
+    ratio = (grouped['area_com'] / grouped['area_total'].replace(0, np.nan)).fillna(0.0)
+    return pd.Series(territory_gdf.index.map(ratio), index=territory_gdf.index).fillna(0.0)
 

@@ -1,0 +1,5 @@
+tipo_anomalia,id_ativo_1,ativo_1,parceria_1,id_ativo_2,ativo_2,parceria_2,distancia_m,area_declarada_m2_1
+AREA_DECLARADA_ZERO,60,Parada 14 Bis (Sistema de Elevadores),Terminal - Bloco Sul,,,,,0.0
+AREA_DECLARADA_ZERO,84,Terminal Hidroviário Cantinho do Céu,Terminal - Bloco Sul,,,,,0.0
+PAR_PROXIMO_LT_100M,28,Centro Cultural Tendal da Lapa - Área 11,Polos Gastronômicos,29.0,Centro Cultural Tendal da Lapa - Área 12,Polos Gastronômicos,0.0,68.8
+PAR_PROXIMO_LT_100M,91,Terminal Mercado,Terminal - Bloco Leste,93.0,Terminal Parque Dom Pedro II,Terminal - Bloco Leste,92.79,9625.0

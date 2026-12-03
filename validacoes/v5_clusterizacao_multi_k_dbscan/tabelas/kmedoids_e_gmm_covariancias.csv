@@ -1,0 +1,27 @@
+modelo,variante,K,silhueta,ari_vs_kmeans_mesmo_K,bic,aic,custo_ou_detalhe,medoides_ou_obs
+K-Medoids (PAM),euclidean,3,0.4052,0.8655,,,149.45,C0: CEU Cidade Líder (id=36) | C1: Parque Dom Pedro II (id=64) | C2: Cemitério da Quarta Parada (id=9)
+K-Medoids (PAM),l1,3,0.2578,0.1856,,,252.75,C0: Cemitério Vila Formosa I (id=24) | C1: Terminal Princesa isabel (id=97) | C2: Terminal Hidroviário Mar Paulista (id=85)
+K-Medoids (PAM),euclidean,4,0.385,0.7498,,,133.52,C0: CEU Cidade Líder (id=36) | C1: Parque Dom Pedro II (id=64) | C2: Cemitério da Quarta Parada (id=9) | C3: Terminal Parelheiros (id=92)
+K-Medoids (PAM),l1,4,0.3599,0.811,,,190.48,C0: CEU Cidade Líder (id=36) | C1: Parque Dom Pedro II (id=64) | C2: Terminal Hidroviário Mar Paulista (id=85) | C3: Cemitério da Quarta Parada (id=9)
+K-Medoids (PAM),euclidean,5,0.3757,0.5075,,,126.31,C0: CEU Cidade Líder (id=36) | C1: Esplanada da Liberdade (id=106) | C2: Cemitério da Quarta Parada (id=9) | C3: Terminal Parelheiros (id=92) | C4: Terminal Parque Dom Pedro II (id=93)
+K-Medoids (PAM),l1,5,0.3486,0.7944,,,168.52,C0: CEU Cidade Líder (id=36) | C1: Parque Dom Pedro II (id=64) | C2: Terminal Hidroviário Mar Paulista (id=85) | C3: Terminal Pirituba (id=96) | C4: Centro Cultural Tendal da Lapa - Área 12 (id=29)
+GMM,spherical,2,0.3738,0.8889,1089.37,1065.4,,converged=True
+GMM,tied,2,0.3691,0.8534,1099.09,1064.46,,converged=True
+GMM,diag,2,0.4328,0.0828,1072.31,1037.68,,converged=True
+GMM,full,2,0.3615,0.2336,1057.81,1007.21,,converged=True
+GMM,spherical,3,0.4002,0.8033,1056.88,1019.59,,converged=True
+GMM,tied,3,0.4046,0.9651,1039.54,994.26,,converged=True
+GMM,diag,3,0.3985,0.8945,1067.45,1014.18,,converged=True
+GMM,full,3,0.3997,0.8979,1051.32,974.08,,converged=True
+GMM,spherical,4,0.3991,0.8947,1049.36,998.75,,converged=True
+GMM,tied,4,0.3989,0.8188,1046.01,990.08,,converged=True
+GMM,diag,4,0.3916,0.7915,1057.77,985.85,,converged=True
+GMM,full,4,0.3316,0.5518,1052.42,948.54,,converged=True
+GMM,spherical,5,0.3519,0.5919,1042.44,978.52,,converged=True
+GMM,tied,5,0.3131,0.6015,1041.26,974.68,,converged=True
+GMM,diag,5,0.3902,0.5759,1059.18,968.62,,converged=True
+GMM,full,5,0.2953,0.5591,1065.76,935.25,,converged=True
+GMM,spherical,6,0.3378,0.7878,1054.07,976.83,,converged=True
+GMM,tied,6,0.278,0.6125,1049.74,972.5,,converged=True
+GMM,diag,6,0.3438,0.6816,1077.6,968.4,,converged=True
+GMM,full,6,0.3255,0.5787,1080.18,923.04,,converged=True

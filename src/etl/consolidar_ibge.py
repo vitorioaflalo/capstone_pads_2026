@@ -163,11 +163,10 @@ def consolidar_territorio():
     centroids = gdf_setores_geo.geometry.centroid
     pts_setores = list(zip(centroids.x, centroids.y))
 
-    # 5.1 Transporte de Alta Capacidade (Metrô + Trem)
+    # 5.1 Transporte de Alta Capacidade (Metrô + Trem — filtro defensivo apenas OPERANDO)
     print("-> Cruzando estações de Metrô e Trem...")
-    gdf_metro = gpd.read_file('data/metro/estacao_metro/estacao_metro_v2.shp').to_crs(TARGET_CRS)
-    gdf_trem = gpd.read_file('data/trem/estacao_trem/estacao_trem_v2.shp').to_crs(TARGET_CRS)
-    alta_cap = gpd.GeoDataFrame(pd.concat([gdf_metro[['geometry']], gdf_trem[['geometry']]], ignore_index=True), crs=TARGET_CRS)
+    from src.etl.load_spatial import load_alta_capacidade  # fonte única (filtro OPERANDO embutido)
+    alta_cap = load_alta_capacidade()
     
     # Distância à estação mais próxima via cKDTree
     pts_alta = list(zip(alta_cap.geometry.x, alta_cap.geometry.y))
