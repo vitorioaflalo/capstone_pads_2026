@@ -13,9 +13,9 @@ A **São Paulo Parcerias (SPP)** estrutura projetos de concessões e Parcerias P
 
 O projeto tem como objetivo fornecer subsídio quantitativo e um diagnóstico territorial padronizado para apoiar a equipe da SPP na análise de ativos existentes e de novas áreas em estudo, sintetizando as condições socioeconômicas, demográficas, de mobilidade e de uso do solo do entorno imediato. Como equipamentos de mesma tipologia física (por exemplo, dois terminais de ônibus ou dois cemitérios) podem estar inseridos em contextos urbanos distintos, a caracterização do território complementa a análise técnica de cada projeto.
 
-O projeto estrutura-se em duas frentes:
-1. **Produto 1 — Diagnóstico Territorial da Carteira Atual:** extração de indicadores do entorno de 15 minutos a pé para os 106 ativos da carteira e agrupamento em perfis territoriais objetivos.
-2. **Produto 2 — Motor de Inferência (para aplicação Streamlit):** função unitária que recebe a coordenada de um novo terreno (`latitude`, `longitude` e área opcional), calcula os indicadores do entorno com a mesma metodologia do lote e retorna o grupo territorial, as probabilidades de pertencimento, os 3 ativos reais da carteira mais semelhantes e o diagnóstico de extrapolação (*Out-of-Distribution*).
+O projeto estrutura-se em duas frentes integradas em um aplicativo web Streamlit (`app.py`):
+1. **Produto 1 — Diagnóstico Territorial da Carteira Atual (Aba *Mapa da Carteira*):** extração de indicadores do entorno de 15 minutos a pé para os 106 ativos da carteira, agrupamento em 4 perfis territoriais objetivos, painel interativo de filtros, matrizes comparativas e exportação em CSV.
+2. **Produto 2 — Simulador de Terreno e Motor de Inferência (Aba *Simulador de Terreno*):** função unitária (`extrair_features_ponto` + `inferir_features`) que recebe a coordenada de um novo terreno (`latitude`, `longitude` e área opcional), calcula os indicadores do entorno com a mesma metodologia do lote e retorna no aplicativo o perfil territorial ($K=4$), os 3 ativos reais da carteira mais semelhantes, desvios frente à média do cluster e o diagnóstico de extrapolação (*Out-of-Distribution* / divisa municipal) — além de uma aba dedicada a **Metodologia e Limitações** com exportação de documentação em PDF.
 
 ---
 
@@ -151,15 +151,16 @@ Essa evidência justifica a escolha metodológica de **algoritmos de partição/
 **Escolha de $K = 4$:**  
 Na varredura de $K = 2..8$, $K = 3$ obteve Silhueta `0,411`, mas agrupou extremos periféricos de alta vulnerabilidade com bairros intermediários. **$K = 4$** manteve Silhueta próxima (`0,393`), Bootstrap ARI de `0,815`, grupos balanceados (`40 / 40 / 15 / 11`) e alta concordância com Ward e K-Medoids (`ARI = 0,811` em distância L1). A partir de $K \ge 6$ surgem micro-clusters residuais de 5 a 7 ativos.
 
-**Quais modelos seguem para produção (no `model_bundle.pkl` / Produto 2) e quais foram apenas validação:**
+**Quais modelos seguem para produção (no `model_bundle.pkl` / aplicativo Streamlit) e quais foram apenas validação:**
 
 | Modelo | Status no Projeto | Papel Exato |
 | :--- | :---: | :--- |
-| **K-Means ($K = 4$)** | **Em produção (Principal)** | Define o rótulo territorial principal dos 106 ativos e de novos terrenos simulados no Streamlit. |
-| **GMM `tied` ($K = 4$)** | **Em produção (Complementar)** | Roda em paralelo ao K-Means no `model_bundle.pkl` (BIC `1046,0`; `ARI = 0,819` vs. K-Means) para entregar **probabilidades de pertencimento** aos 4 grupos, indicando quando um terreno está em zona de transição. |
-| **K-Medoids ($K = 4$)** | **Em produção (Referência)** | Armazenado no bundle para fornecer o **ativo real âncora** de cada cluster (*Parque Dom Pedro II*, *Cemitério da Quarta Parada*, *CEU Cidade Líder* e *Terminal Parelheiros*), além da busca dos 3 ativos reais mais próximos. |
-| **Detector OOD (`Mahalanobis`)** | **Em produção (Segurança)** | Calcula $D_M^2$ frente a $\chi^2_7$ ($p = 0,01$ e $p = 0,001$) para alertar quando um novo terreno extrapola o perfil da carteira (na carteira atual, 105 ativos estão dentro do domínio e 1 ativo — `Terminal Água Espraiada` — figura como extremo multivariado). |
-| **K-Means ($K = 5$)** | **Em produção (Opcional)** | Mantido no bundle apenas como visão secundária opcional de maior granularidade (subdividindo o miolo em *Altíssima Renda* e *Classe Média Consolidada*). |
+| **PCA (3 PCs) + Vizinhos** | **Ativo no App e Bundle** | Reduz as 7 variáveis a 3 eixos ortogonais (81,06% da variância) e identifica os **3 ativos reais mais semelhantes** ao terreno simulado. |
+| **K-Means ($K = 4$)** | **Ativo no App e Bundle (Principal)** | Define o rótulo territorial principal dos 106 ativos e de novos terrenos simulados no Streamlit. |
+| **Detector OOD (`Mahalanobis`)** | **Ativo no App e Bundle (Segurança)** | Calcula $D_M^2$ frente a $\chi^2_7$ ($p = 0,01$ e $p = 0,001$) para alertar no Simulador quando um novo terreno extrapola o perfil da carteira (na carteira atual, 105 ativos estão dentro do domínio e 1 ativo — `Terminal Água Espraiada` — figura como extremo multivariado). |
+| **GMM `tied` ($K = 4$)** | **No Bundle / API (`inference.py`)** | Mantido no `model_bundle.pkl` e retornado pela API programática (BIC `1046,0`; `ARI = 0,819` vs. K-Means) para consulta técnica de probabilidades de pertencimento em zonas de transição (ocultado da interface executiva do Streamlit para simplificação visual). |
+| **K-Medoids ($K = 4$)** | **No Bundle / Referência** | Armazenado no bundle como referência metodológica dos **ativos reais âncora** de cada cluster (*Parque Dom Pedro II*, *Cemitério da Quarta Parada*, *CEU Cidade Líder* e *Terminal Parelheiros*). |
+| **K-Means ($K = 5$)** | **No Bundle / Secundário** | Mantido no bundle e nos artefatos do Produto 1 como visão analítica secundária de maior granularidade (subdividindo o miolo em *Altíssima Renda* e *Classe Média Consolidada*). |
 | **DBSCAN, HDBSCAN, Ward, t-SNE** | **Apenas validação** | Utilizados exclusivamente nos testes de validação em `validacoes/` para auditar a topologia dos dados e fundamentar a escolha dos modelos produtivos; não seguem para o aplicativo. |
 
 ---
@@ -207,8 +208,16 @@ Todos os experimentos de validação estão documentados em [`validacoes/README.
 
 ```text
 APLICACAO/
+├── .streamlit/
+│   └── config.toml               # Tema visual do aplicativo (identidade SPP)
 ├── data/                         # Bases brutas locais (ignoradas no .gitignore)
 ├── src/
+│   ├── app/
+│   │   ├── data_loader.py        # Carga cacheada, paleta SPP e utilitários de mapa
+│   │   ├── tab_carteira.py       # Aba 1: Mapa da Carteira, filtros, matrizes e CSV
+│   │   ├── tab_simulador.py      # Aba 2: Simulador de Terreno (clique no mapa + OOD)
+│   │   ├── tab_metodologia.py    # Aba 3: Metodologia, limitações e downloads PDF
+│   │   └── pdf_export.py         # Conversor Markdown -> PDF estilizado (ReportLab)
 │   ├── etl/
 │   │   ├── load_spatial.py       # Carga única de camadas GeoSampa/IBGE (com filtro OPERANDO)
 │   │   ├── consolidar_ibge.py    # Consolidação dos 27.301 setores (Censo 2022 + IPVS + GeoSampa)
@@ -232,6 +241,9 @@ APLICACAO/
 ├── notebooks/                    # Notebooks executados (EDA, PCA e Clusterização)
 ├── validacoes/                   # Scripts, tabelas, figuras e resumos das fases V1 a V7
 ├── tests/                        # Suíte de 22 testes automatizados (`unittest`)
+├── app.py                        # Entrada principal do aplicativo web Streamlit
+├── Logo_spp.png                  # Logotipo institucional SP Parcerias (topbar do app)
+├── Logo_Insper.png               # Logotipo Insper (topbar do app)
 ├── README.md                     # Documentação principal do projeto
 ├── OUTPUTS.md                    # Catálogo consolidado de gráficos, tabelas e artefatos
 └── requirements.txt
@@ -239,22 +251,27 @@ APLICACAO/
 
 ---
 
-## 9. Como Reproduzir e Executar os Testes
+## 9. Como Reproduzir, Executar o Aplicativo e Rodar os Testes
 
 ```powershell
-# 1. Agregar IPTU 2026 por setor-quadra (requer data/iptu/IPTU_2026.csv)
-python src/etl/agregar_iptu_quadras.py
+# 0. Instalar dependências
+pip install -r requirements.txt
 
-# 2. Calcular bacias e features territoriais da carteira SPP
+# 1. Executar o aplicativo web Streamlit (Produto 1 + Produto 2)
+python -m streamlit run app.py
+
+# 2. (Opcional) Reproduzir o pipeline completo a partir das bases brutas em data/
+python src/etl/agregar_iptu_quadras.py
 python src/features/calcular_bacias_spp.py
 
-# 3. Treinar modelos, gerar model_bundle.pkl, figuras e notebooks executados
 $env:OMP_NUM_THREADS='1'; $env:MKL_NUM_THREADS='1'
 python -m src.models.gerar_eda_transformacao
 python -m src.models.gerar_graficos_comparativos_clusters
 python -m src.models.construir_notebook_storytelling
 python -m src.models.construir_notebook_kmeans
 
-# 4. Executar suíte completa de testes automatizados (22 testes)
+# 3. Executar suíte completa de testes automatizados (22 testes)
 python -m unittest discover -s tests -v
 ```
+
+**Nota sobre a pasta `data/`:** por questão de tamanho e licença das bases públicas brutas, o diretório `data/` não é versionado no Git (`.gitignore`). As abas **Mapa da Carteira** e **Metodologia e Limitações** funcionam diretamente a partir dos artefatos versionados em `artifacts/`; já a aba **Simulador de Terreno** (cálculo em tempo real para qualquer coordenada de São Paulo) requer as camadas geoespaciais locais em `data/`.
