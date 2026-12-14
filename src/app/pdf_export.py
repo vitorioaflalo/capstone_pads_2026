@@ -9,26 +9,31 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 import streamlit as st
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.lib.units import mm
-from reportlab.platypus import (
-    HRFlowable,
-    Paragraph,
-    Preformatted,
-    SimpleDocTemplate,
-    Spacer,
-    Table,
-    TableStyle,
-)
 
-SPP_ORANGE_RL = colors.HexColor("#F08200")
-SPP_BLUE_RL = colors.HexColor("#00506E")
-TEXT_DARK_RL = colors.HexColor("#111827")
-TEXT_MUTED_RL = colors.HexColor("#4B5563")
-ROW_ALT_RL = colors.HexColor("#F6F7F9")
-BORDER_RL = colors.HexColor("#D1D5DB")
+try:
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.lib.units import mm
+    from reportlab.platypus import (
+        HRFlowable,
+        Paragraph,
+        Preformatted,
+        SimpleDocTemplate,
+        Spacer,
+        Table,
+        TableStyle,
+    )
+
+    _REPORTLAB_OK = True
+    SPP_ORANGE_RL = colors.HexColor("#F08200")
+    SPP_BLUE_RL = colors.HexColor("#00506E")
+    TEXT_DARK_RL = colors.HexColor("#111827")
+    TEXT_MUTED_RL = colors.HexColor("#4B5563")
+    ROW_ALT_RL = colors.HexColor("#F6F7F9")
+    BORDER_RL = colors.HexColor("#D1D5DB")
+except ImportError:
+    _REPORTLAB_OK = False
 
 
 def _clean_latex_and_md(text: str) -> str:
@@ -133,6 +138,8 @@ def _parse_md_table(lines: list[str], styles: dict) -> Table | None:
 @st.cache_data(show_spinner=False)
 def markdown_file_to_pdf_bytes(md_path: str, doc_title: str) -> bytes | None:
     """Converte um arquivo Markdown do repositório em bytes PDF estilizados (padrão SPP)."""
+    if not _REPORTLAB_OK:
+        return None
     p = Path(md_path)
     if not p.exists():
         return None

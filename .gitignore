@@ -1,5 +1,6 @@
 # Dados brutos e bases pesadas (IBGE, SEADE, GeoSampa, IPTU)
 data/
+*.pptx
 
 # Caches Python
 __pycache__/

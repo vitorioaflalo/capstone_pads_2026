@@ -216,7 +216,7 @@ def _construir_mapa_simulador(
             folium.Marker(
                 location=[lat, lon],
                 tooltip=_make_safe_tooltip(
-                    f"Novo ponto ({lat:.5f}, {lon:.5f}) — clique em Simular Terreno"
+                    f"Novo ponto ({lat:.5f}, {lon:.5f}): clique em Simular Terreno"
                 ),
                 icon=folium.Icon(color="orange", icon="map-pin", prefix="fa"),
             ).add_to(m)
@@ -248,7 +248,7 @@ def _tabela_comparativa(sim: dict, df_carteira: pd.DataFrame) -> pd.DataFrame:
         else:
             delta_str = "—"
 
-        label_limpo = meta["label"].replace(" (IPTU 2026 — Externo)", " (IPTU 2026)")
+        label_limpo = meta["label"].replace(" (IPTU 2026, Externo)", " (IPTU 2026)")
         pilar_limpo = "Mercado Imobiliário" if meta["externo"] else meta["pilar"]
 
         linhas.append(
@@ -278,7 +278,7 @@ def _grafico_desvio_relativo(sim: dict, df_carteira: pd.DataFrame) -> go.Figure:
             d = float(np.clip((v - m) / abs(m) * 100.0, -100.0, 200.0))
         else:
             d = 0.0
-        labels.append(meta["label"].replace(" (IPTU 2026 — Externo)", " (IPTU 2026)"))
+        labels.append(meta["label"].replace(" (IPTU 2026, Externo)", " (IPTU 2026)"))
         deltas.append(d)
         cores.append(SPP_BLUE if d >= 0 else SPP_ORANGE)
 
@@ -582,19 +582,19 @@ def render_tab_simulador() -> None:
 
     if ood_status == "FORA_DO_DOMINIO":
         st.error(
-            f"**Alerta Out-of-Distribution:** este terreno possui perfil urbano muito distinto "
+            f"Alerta Out-of-Distribution: este terreno possui perfil urbano muito distinto "
             f"do histórico conhecido da carteira SPP (D² = {res['ood_d2']:.2f}; p = {res['ood_p_valor']:.4f}). "
             "Interprete o cluster com cautela."
         )
     elif ood_status == "LIMITE_ESTATISTICO":
         st.warning(
-            f"**Atenção — Limite do Histórico da Carteira:** este terreno situa-se na borda do perfil "
+            f"Atenção (Limite do Histórico da Carteira): este terreno situa-se na borda do perfil "
             f"observado na carteira SPP (D² = {res['ood_d2']:.2f}; p = {res['ood_p_valor']:.4f})."
         )
 
     if sim["pct_cobertura_sp"] < DIVISA_THRESHOLD:
         st.warning(
-            f"**Alerta de Divisa Municipal:** apenas **{sim['pct_cobertura_sp'] * 100:.1f}%** da bacia "
+            f"Alerta de Divisa Municipal: apenas {sim['pct_cobertura_sp'] * 100:.1f}% da bacia "
             f"({sim['area_coberta_sp_km2']:.2f} de {sim['area_bacia_km2']:.2f} km²) está dentro do Município "
             "de São Paulo (< 80%). As densidades foram normalizadas estritamente pela área coberta na capital."
         )

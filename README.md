@@ -171,16 +171,16 @@ As colunas **Valor $\text{m}^2$ Terreno (IPTU 2026)** e **Modalidade Contratual 
 
 | Cluster Territorial ($K = 4$) | Ativos | Renda Média | Pop. IPVS 5–6 | Comércio IPTU | Dist. Trilhos | Ônibus (`/km²`) | Densidade (`hab/km²`) | Cultura (`/km²`) | Valor $\text{m}^2$ IPTU *(Externo)* | Concessão Comum *(Externo)* | PPP / MROSC *(Externo)* |
 | :--- | :-: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Centralidade Comercial e Conectividade** | 11 | R\$ 4.938 | 7,0% | 55,3% | 266 m | 31,1 | 16.581 | 5,3 | R\$ 7.781 | 27,3% | 63,6% |
-| **Polos Consolidados de Alta Renda** | 40 | R\$ 9.287 | 2,2% | 23,9% | 689 m | 20,3 | 11.174 | 0,8 | R\$ 6.120 | 60,0% | 30,0% |
-| **Periferias Urbanas Densas** | 40 | R\$ 2.997 | 22,1% | 12,8% | 2.172 m | 21,4 | 15.235 | 0,3 | R\$ 1.181 | 25,0% | 75,0% |
-| **Extremos Desconectados e Mananciais** | 15 | R\$ 2.757 | 43,2% | 14,7% | 3.061 m | 11,8 | 7.389 | 0,3 | R\$ 986 | 26,7% | 73,3% |
+| **Centro Comercial** | 11 | R\$ 4.938 | 7,0% | 55,3% | 266 m | 31,1 | 16.581 | 5,3 | R\$ 7.781 | 27,3% | 63,6% |
+| **Regiões de Alta Renda** | 40 | R\$ 9.287 | 2,2% | 23,9% | 689 m | 20,3 | 11.174 | 0,8 | R\$ 6.120 | 60,0% | 30,0% |
+| **Periferias Densas** | 40 | R\$ 2.997 | 22,1% | 12,8% | 2.172 m | 21,4 | 15.235 | 0,3 | R\$ 1.181 | 25,0% | 75,0% |
+| **Extremos do Município** | 15 | R\$ 2.757 | 43,2% | 14,7% | 3.061 m | 11,8 | 7.389 | 0,3 | R\$ 986 | 26,7% | 73,3% |
 
 **Leitura dos perfis:**
-* **Centralidade Comercial e Conectividade (11 ativos):** região central, maior proporção de área construída comercial (55,3%), maior valor venal médio do solo (R\$ 7.781/$\text{m}^2$), maior oferta cultural e proximidade imediata ao metrô/trem (266 m).
-* **Polos Consolidados de Alta Renda (40 ativos):** maior renda domiciliar média (R\$ 9.287), menor vulnerabilidade (2,2% em IPVS 5–6), alto valor imobiliário (R\$ 6.120/$\text{m}^2$) e predominância histórica de Concessões Comuns (60,0%).
-* **Periferias Urbanas Densas (40 ativos):** alta densidade habitacional (15.235 $\text{hab/km}^2$), forte dependência de ônibus, distância média de 2,2 km aos trilhos, 22,1% em vulnerabilidade alta e predominância de PPPs e MROSCs (75,0%).
-* **Extremos Desconectados e Mananciais (15 ativos):** menor densidade habitacional (7.389 $\text{hab/km}^2$), maior distância a trilhos (3,1 km), menor oferta de ônibus, maior concentração de vulnerabilidade (43,2% em IPVS 5–6) e predominância de PPPs (73,3%).
+* **Centro Comercial (11 ativos):** região central, maior proporção de área construída comercial (55,3%), maior valor venal médio do solo (R\$ 7.781/$\text{m}^2$), maior oferta cultural e proximidade imediata ao metrô/trem (266 m).
+* **Regiões de Alta Renda (40 ativos):** maior renda domiciliar média (R\$ 9.287), menor vulnerabilidade (2,2% em IPVS 5–6), alto valor imobiliário (R\$ 6.120/$\text{m}^2$) e predominância histórica de Concessões Comuns (60,0%).
+* **Periferias Densas (40 ativos):** alta densidade habitacional (15.235 $\text{hab/km}^2$), forte dependência de ônibus, distância média de 2,2 km aos trilhos, 22,1% em vulnerabilidade alta e predominância de PPPs e MROSCs (75,0%).
+* **Extremos do Município (15 ativos):** menor densidade habitacional (7.389 $\text{hab/km}^2$), maior distância a trilhos (3,1 km), menor oferta de ônibus, maior concentração de vulnerabilidade (43,2% em IPVS 5–6) e predominância de PPPs (73,3%).
 
 Os agrupamentos caracterizam exclusivamente o **contexto territorial do entorno** e devem ser analisados em conjunto com o tipo de equipamento e o porte físico do terreno.
 

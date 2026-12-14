@@ -38,35 +38,35 @@ SPP_BLUE_SOFT = "#EBF3F6"
 
 # Ordem canônica de apresentação (do mais central/alta renda ao extremo periférico)
 CLUSTER_ORDER_K4 = [
-    "Centralidade Comercial e Conectividade",
-    "Polos Consolidados de Alta Renda",
-    "Periferias Urbanas Densas",
-    "Extremos Desconectados e Mananciais",
+    "Centro Comercial",
+    "Regiões de Alta Renda",
+    "Periferias Densas",
+    "Extremos do Município",
 ]
 
 # Paleta DataViz derivada diretamente das cores oficiais da marca SPP (#00506E e #F08200):
 # 2 primeiros em tons de Azul Parcerias | 2 últimos em tons de Laranja São Paulo
 CLUSTER_COLORS_K4 = {
-    "Centralidade Comercial e Conectividade": "#00506E",  # Azul Parcerias (oficial)
-    "Polos Consolidados de Alta Renda": "#3895B8",        # Azul Parcerias Claro
-    "Periferias Urbanas Densas": "#F08200",               # Laranja São Paulo (oficial)
-    "Extremos Desconectados e Mananciais": "#A64B00",     # Laranja Queimado (escuro)
+    "Centro Comercial": "#00506E",        # Azul Parcerias (oficial)
+    "Regiões de Alta Renda": "#3895B8",   # Azul Parcerias Claro
+    "Periferias Densas": "#F08200",       # Laranja São Paulo (oficial)
+    "Extremos do Município": "#A64B00",   # Laranja Queimado (escuro)
 }
 
 CLUSTER_DESCRIPTIONS_K4 = {
-    "Centralidade Comercial e Conectividade": (
+    "Centro Comercial": (
         "Região central de altíssima acessibilidade sobre trilhos (média ~266 m), "
         "forte predominância comercial no IPTU (55%), maior valor venal do solo e ampla oferta cultural."
     ),
-    "Polos Consolidados de Alta Renda": (
-        "Bairros consolidados de maior renda domiciliar média (~R$ 9,3 mil), baixa vulnerabilidade "
+    "Regiões de Alta Renda": (
+        "Regiões consolidadas de maior renda domiciliar média (~R$ 9,3 mil), baixa vulnerabilidade "
         "(2,2% em IPVS 5–6), alto valor imobiliário e predominância histórica de Concessões Comuns."
     ),
-    "Periferias Urbanas Densas": (
+    "Periferias Densas": (
         "Alta densidade populacional (~15,2 mil hab/km²), forte dependência do transporte por ônibus, "
         "distância média de ~2,2 km aos trilhos, vulnerabilidade relevante (22%) e predomínio de PPPs/MROSCs."
     ),
-    "Extremos Desconectados e Mananciais": (
+    "Extremos do Município": (
         "Menor densidade habitacional (~7,4 mil hab/km²), maior distância a metrô/trem (~3,1 km), "
         "menor oferta de ônibus, maior concentração de vulnerabilidade (43% em IPVS 5–6) e predomínio de PPPs."
     ),
@@ -74,27 +74,27 @@ CLUSTER_DESCRIPTIONS_K4 = {
 
 # Mapeamento dos 5 clusters do modelo secundário (kmeans_k5_secundario)
 CLUSTER_NAMES_K5 = {
-    0: "Centralidade Comercial e Conectividade",
-    3: "Polos de Altíssima Renda",
+    0: "Centro Comercial",
+    3: "Regiões de Altíssima Renda",
     4: "Classe Média Consolidada",
-    1: "Periferias Urbanas Densas",
-    2: "Extremos Desconectados e Mananciais",
+    1: "Periferias Densas",
+    2: "Extremos do Município",
 }
 
 CLUSTER_ORDER_K5 = [
-    "Centralidade Comercial e Conectividade",
-    "Polos de Altíssima Renda",
+    "Centro Comercial",
+    "Regiões de Altíssima Renda",
     "Classe Média Consolidada",
-    "Periferias Urbanas Densas",
-    "Extremos Desconectados e Mananciais",
+    "Periferias Densas",
+    "Extremos do Município",
 ]
 
 CLUSTER_COLORS_K5 = {
-    "Centralidade Comercial e Conectividade": "#003B52",
-    "Polos de Altíssima Renda": "#00506E",
+    "Centro Comercial": "#003B52",
+    "Regiões de Altíssima Renda": "#00506E",
     "Classe Média Consolidada": "#3895B8",
-    "Periferias Urbanas Densas": "#F08200",
-    "Extremos Desconectados e Mananciais": "#A64B00",
+    "Periferias Densas": "#F08200",
+    "Extremos do Município": "#A64B00",
 }
 
 # Metadados das 7 variáveis do modelo + 1 variável externa (valor venal m² IPTU 2026)
@@ -157,7 +157,7 @@ FEATURE_META = [
     },
     {
         "col": "valor_m2_terreno_iptu_15min",
-        "label": "Valor Venal m² Terreno (IPTU 2026 — Externo)",
+        "label": "Valor Venal m² Terreno (IPTU 2026, Externo)",
         "pilar": "Validação Externa",
         "unidade": "R$/m²",
         "fmt": "brl_m2",
@@ -492,17 +492,17 @@ def render_explicacao_leigo(contexto: str = "carteira") -> None:
     """
     if contexto == "carteira":
         resumo = (
-            "Esta ferramenta analisa o entorno de até <strong>15 minutos a pé (1 km)</strong> dos "
-            "<strong>106 equipamentos da carteira da São Paulo Parcerias</strong> e os organiza em "
-            "<strong>4 perfis territoriais</strong> — grupos de locais com características urbanas "
+            "Esta ferramenta analisa o entorno de até 15 minutos a pé (1 km) dos "
+            "106 equipamentos da carteira da São Paulo Parcerias e os organiza em "
+            "4 perfis territoriais, reunindo locais com características urbanas "
             "semelhantes (renda, população, transporte, comércio e vulnerabilidade)."
         )
     else:
         resumo = (
             "Clique em qualquer ponto de São Paulo (ou informe as coordenadas) para avaliar o entorno "
-            "de <strong>15 minutos a pé (1 km)</strong> de um novo terreno e descobrir em qual dos "
-            "<strong>4 perfis territoriais</strong> da carteira SPP ele se encaixa — além dos "
-            "<strong>3 projetos existentes mais parecidos</strong>."
+            "de 15 minutos a pé (1 km) de um novo terreno e descobrir em qual dos "
+            "4 perfis territoriais da carteira SPP ele se encaixa, além dos "
+            "3 projetos existentes mais parecidos."
         )
 
     st.markdown(
@@ -515,21 +515,21 @@ def render_explicacao_leigo(contexto: str = "carteira") -> None:
         with c_o_que:
             st.markdown(
                 """
-                **Por que agrupar os terrenos?**  
-                Dois equipamentos do mesmo tipo — como dois parques ou dois terminais de ônibus — podem
+                Por que agrupar os terrenos?  
+                Dois equipamentos do mesmo tipo, como dois parques ou dois terminais de ônibus, podem
                 estar inseridos em realidades urbanas completamente diferentes. Para apoiar decisões de
                 concessões e PPPs com base em dados, analisamos tudo o que existe em um raio de
-                **15 minutos de caminhada (~1 km)** ao redor de cada ativo usando bases públicas oficiais
-                (*Censo IBGE 2022, IPVS/SEADE, GeoSampa, SPTrans e IPTU 2026*).
+                15 minutos de caminhada (~1 km) ao redor de cada ativo usando bases públicas oficiais
+                (Censo IBGE 2022, IPVS/SEADE, IPTU 2026 e GeoSampa).
                 """
             )
         with c_como:
             st.markdown(
                 """
-                **O que é um agrupamento (cluster)?**  
+                O que é um agrupamento (cluster)?  
                 Em vez de criar categorias manuais ou subjetivas, um método estatístico compara os
-                **106 ativos da carteira SPP ao mesmo tempo** e reúne automaticamente aqueles que têm
-                vizinhanças parecidas. Assim surgem **4 perfis objetivos** que ajudam a comparar
+                106 ativos da carteira SPP ao mesmo tempo e reúne automaticamente aqueles que têm
+                vizinhanças parecidas. Assim surgem 4 perfis objetivos que ajudam a comparar
                 projetos semelhantes e avaliar novos terrenos com o mesmo padrão.
                 """
             )
@@ -542,19 +542,19 @@ def render_explicacao_leigo(contexto: str = "carteira") -> None:
 
         perfis_simples = [
             (
-                "Centralidade Comercial e Conectividade",
+                "Centro Comercial",
                 "Região central com forte presença de comércio/serviços, metrô e trem muito próximos e ampla oferta cultural.",
             ),
             (
-                "Polos Consolidados de Alta Renda",
-                "Bairros consolidados com maior renda domiciliar, baixa vulnerabilidade social e alto valor imobiliário.",
+                "Regiões de Alta Renda",
+                "Regiões consolidadas com maior renda domiciliar, baixa vulnerabilidade social e alto valor imobiliário.",
             ),
             (
-                "Periferias Urbanas Densas",
+                "Periferias Densas",
                 "Bairros muito populosos, mais distantes do metrô/trem e com forte dependência do transporte por ônibus.",
             ),
             (
-                "Extremos Desconectados e Mananciais",
+                "Extremos do Município",
                 "Regiões mais afastadas, menor densidade habitacional, maior distância a trilhos e maior vulnerabilidade social.",
             ),
         ]

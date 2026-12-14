@@ -70,12 +70,12 @@ def gerar_graficos_clusters():
     df["nome_cluster_k5"] = df["raw_k5"].map(map_k5)
 
     paleta = {
-        "Centralidade Comercial e Conectividade": "#e41a1c",
-        "Polos Consolidados de Alta Renda": "#377eb8",
-        "Polos de Altíssima Renda": "#377eb8",
+        "Centro Comercial": "#e41a1c",
+        "Regiões de Alta Renda": "#377eb8",
+        "Regiões de Altíssima Renda": "#377eb8",
         "Bairros de Classe Média Consolidada": "#ff7f00",
-        "Periferias Urbanas Densas": "#4daf4a",
-        "Extremos Desconectados e Mananciais": "#984ea3",
+        "Periferias Densas": "#4daf4a",
+        "Extremos do Município": "#984ea3",
     }
     cores_k4 = {map_k4[k]: paleta[v] for k, v in base_k4.items()}
     cores_k5 = {map_k5[k]: paleta[v] for k, v in base_k5.items()}

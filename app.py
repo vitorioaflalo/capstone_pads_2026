@@ -19,7 +19,7 @@ from src.app.tab_metodologia import render_tab_metodologia
 from src.app.tab_simulador import render_tab_simulador
 
 st.set_page_config(
-    page_title="Caracterização Territorial — SP Parcerias",
+    page_title="Caracterização Territorial da Carteira da São Paulo Parcerias",
     page_icon="🗺️",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -121,37 +121,90 @@ CUSTOM_CSS = """
         color: rgba(255, 255, 255, 0.92);
     }
 
-    /* ── Navegação Principal em Pill Bar (estilo Mapa das Parcerias) ─────── */
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 0.25rem;
-        background-color: #FFFFFF;
-        border: 1px solid var(--spp-orange);
-        padding: 0.22rem;
-        border-radius: 999px;
-        margin-bottom: 0.9rem;
-        width: fit-content;
+    /* ── Navegação Principal em Pill Bar (compatível com BaseWeb e React Aria) */
+    .stTabs [data-baseweb="tab-list"],
+    [data-testid="stTabs"] [data-baseweb="tab-list"],
+    div[data-baseweb="tab-list"],
+    div[role="tablist"] {
+        gap: 0.25rem !important;
+        background-color: #FFFFFF !important;
+        border: 1px solid var(--spp-orange) !important;
+        padding: 0.24rem !important;
+        border-radius: 999px !important;
+        margin-bottom: 0.9rem !important;
+        width: fit-content !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
     }
-    .stTabs [data-baseweb="tab"] {
-        border-radius: 999px;
-        padding: 0.38rem 1.15rem;
-        font-family: 'Fira Sans', sans-serif;
-        font-weight: 600;
-        font-size: 0.88rem;
-        color: var(--text-primary);
-        background-color: transparent;
-        border: none;
-        transition: all 0.15s ease;
+    [data-testid="stVerticalBlockBorderWrapper"] div[role="tablist"] [role="tab"] {
+        padding: 0.34rem 0.85rem !important;
+        padding-left: 0.85rem !important;
+        padding-right: 0.85rem !important;
+        padding-inline: 0.85rem !important;
+        font-size: 0.82rem !important;
     }
-    .stTabs [data-baseweb="tab"]:hover {
-        background-color: var(--spp-orange-soft);
-        color: var(--spp-orange);
+    .stTabs [data-baseweb="tab"],
+    [data-testid="stTabs"] [data-baseweb="tab"],
+    button[data-baseweb="tab"],
+    [data-testid="stTabs"] [data-testid="stTab"],
+    div[role="tablist"] [role="tab"] {
+        border-radius: 999px !important;
+        padding: 0.42rem 1.2rem !important;
+        padding-left: 1.2rem !important;
+        padding-right: 1.2rem !important;
+        padding-inline: 1.2rem !important;
+        margin: 0 !important;
+        min-height: 0 !important;
+        height: auto !important;
+        font-family: 'Fira Sans', sans-serif !important;
+        font-weight: 600 !important;
+        font-size: 0.88rem !important;
+        color: var(--text-primary) !important;
+        background-color: transparent !important;
+        border: none !important;
+        border-bottom: 0px solid transparent !important;
+        transition: all 0.15s ease !important;
+        box-shadow: none !important;
     }
-    .stTabs [aria-selected="true"] {
+    .stTabs [data-baseweb="tab"]::before,
+    .stTabs [data-baseweb="tab"]::after,
+    div[role="tablist"] [role="tab"]::before,
+    div[role="tablist"] [role="tab"]::after {
+        display: none !important;
+        content: none !important;
+        border: none !important;
+        height: 0 !important;
+    }
+    .stTabs [data-baseweb="tab"]:hover,
+    [data-testid="stTabs"] [data-baseweb="tab"]:hover,
+    button[data-baseweb="tab"]:hover,
+    [data-testid="stTabs"] [data-testid="stTab"]:hover,
+    div[role="tablist"] [role="tab"]:hover {
+        background-color: var(--spp-orange-soft) !important;
+        color: var(--spp-orange) !important;
+    }
+    .stTabs [aria-selected="true"],
+    [data-testid="stTabs"] [aria-selected="true"],
+    button[data-baseweb="tab"][aria-selected="true"],
+    [data-testid="stTabs"] [data-testid="stTab"][aria-selected="true"],
+    div[role="tablist"] [role="tab"][aria-selected="true"] {
         background-color: var(--spp-orange) !important;
         color: #FFFFFF !important;
+        border-radius: 999px !important;
+        border: none !important;
+        border-bottom: 0px solid transparent !important;
     }
-    .stTabs [data-baseweb="tab-highlight"] {
-        display: none;
+    .stTabs [data-baseweb="tab-highlight"],
+    [data-testid="stTabs"] [data-baseweb="tab-highlight"],
+    div[data-baseweb="tab-highlight"],
+    .stTabs [data-baseweb="tab-border"],
+    div[data-baseweb="tab-border"],
+    .react-aria-SelectionIndicator,
+    [data-testid="stTab"] .react-aria-SelectionIndicator {
+        display: none !important;
+        height: 0 !important;
+        background-color: transparent !important;
+        border: none !important;
     }
 
     /* ── Cards / Painéis Flutuantes Brancos ───────────────────────────────── */
@@ -163,7 +216,9 @@ CUSTOM_CSS = """
     }
 
     /* Botões estilo pill (Mapa das Parcerias) */
-    .stButton > button {
+    .stButton > button,
+    [data-testid="stPopover"] > div > button,
+    [data-testid="stPopover"] button {
         border-radius: 999px !important;
         font-family: 'Fira Sans', sans-serif !important;
         font-weight: 600 !important;
@@ -187,6 +242,45 @@ CUSTOM_CSS = """
     }
     .stDownloadButton > button:hover {
         background-color: var(--spp-blue-soft) !important;
+    }
+
+    /* ── Segmented Controls em Pill Bar arredondada (todas as páginas) ────── */
+    [data-baseweb="button-group"],
+    [data-testid="stBaseButtonGroup"] {
+        background-color: #FFFFFF !important;
+        border: 1px solid var(--spp-orange) !important;
+        border-radius: 999px !important;
+        padding: 0.2rem !important;
+        gap: 0.22rem !important;
+    }
+    [data-baseweb="button-group"] button,
+    [data-testid="stBaseButtonGroup"] button,
+    button[kind="segmented_control"],
+    button[kind="segmented_controlActive"] {
+        border-radius: 999px !important;
+        border: none !important;
+        font-family: 'Fira Sans', sans-serif !important;
+        font-weight: 600 !important;
+        font-size: 0.84rem !important;
+        padding: 0.34rem 0.9rem !important;
+        transition: all 0.15s ease !important;
+        box-shadow: none !important;
+    }
+    button[kind="segmented_control"] {
+        background-color: transparent !important;
+        color: var(--text-primary) !important;
+    }
+    button[kind="segmented_control"]:hover {
+        background-color: var(--spp-orange-soft) !important;
+        color: var(--spp-orange) !important;
+    }
+    button[kind="segmented_controlActive"],
+    [data-baseweb="button-group"] button[aria-checked="true"],
+    [data-baseweb="button-group"] button[aria-pressed="true"],
+    [data-testid="stBaseButtonGroup"] button[aria-checked="true"],
+    [data-testid="stBaseButtonGroup"] button[aria-pressed="true"] {
+        background-color: var(--spp-orange) !important;
+        color: #FFFFFF !important;
     }
 
     /* ── Componentes Customizados do Design System SPP ────────────────────── */
@@ -293,6 +387,134 @@ CUSTOM_CSS = """
         color: var(--spp-blue) !important;
         letter-spacing: -0.01em;
     }
+
+    /* ── Estilos da Apresentação Executiva (Aba 3 · Metodologia) ──────────── */
+    .pres-stage {
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 16px;
+        padding: 1.55rem 1.85rem 1.45rem 1.85rem;
+        box-shadow: 0 6px 22px rgba(15, 23, 42, 0.05);
+        margin-bottom: 0.9rem;
+    }
+    .pres-kicker {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--spp-orange);
+        background: var(--spp-orange-soft);
+        border: 1px solid #FCD9B6;
+        border-radius: 999px;
+        padding: 0.22rem 0.72rem;
+        margin-bottom: 0.55rem;
+    }
+    .pres-title {
+        font-family: 'Fira Sans', sans-serif;
+        font-size: 1.65rem;
+        font-weight: 800;
+        color: var(--spp-blue);
+        line-height: 1.18;
+        letter-spacing: -0.015em;
+        margin: 0 0 0.45rem 0;
+    }
+    .pres-subtitle {
+        font-size: 1.02rem;
+        color: #475569;
+        line-height: 1.5;
+        margin: 0 0 1.1rem 0;
+        max-width: 960px;
+    }
+    .pres-kpi-box {
+        background: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-top: 4px solid var(--spp-orange);
+        border-radius: 12px;
+        padding: 0.95rem 1.05rem;
+        height: 100%;
+    }
+    .pres-kpi-num {
+        font-family: 'Fira Sans Condensed', 'Fira Sans', sans-serif;
+        font-size: 2.05rem;
+        font-weight: 800;
+        color: var(--spp-blue);
+        line-height: 1.05;
+    }
+    .pres-kpi-label {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #1E293B;
+        margin-top: 0.28rem;
+    }
+    .pres-kpi-sub {
+        font-size: 0.80rem;
+        color: #64748B;
+        margin-top: 0.14rem;
+        line-height: 1.35;
+    }
+    .pres-callout {
+        background: linear-gradient(90deg, #EBF3F6 0%, #F8FAFC 100%);
+        border-left: 5px solid var(--spp-blue);
+        border-radius: 10px;
+        padding: 0.9rem 1.15rem;
+        font-size: 0.96rem;
+        color: #0F172A;
+        line-height: 1.5;
+        margin-top: 0.9rem;
+    }
+    .pres-callout-orange {
+        background: linear-gradient(90deg, #FFF6EB 0%, #FFFDF9 100%);
+        border-left: 5px solid var(--spp-orange);
+        border-radius: 10px;
+        padding: 0.9rem 1.15rem;
+        font-size: 0.95rem;
+        color: #431407;
+        line-height: 1.5;
+        margin-top: 0.9rem;
+    }
+    .pres-product-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 1.25rem 1.35rem;
+        height: 100%;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .pres-badge {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 0.2rem 0.62rem;
+        border-radius: 999px;
+        margin-bottom: 0.5rem;
+    }
+    .pres-list {
+        margin: 0.55rem 0 0 0;
+        padding-left: 1.15rem;
+        color: #334155;
+        font-size: 0.94rem;
+        line-height: 1.55;
+    }
+    .pres-list li {
+        margin-bottom: 0.42rem;
+    }
+    .pres-progress-track {
+        width: 100%;
+        height: 5px;
+        background: #E2E8F0;
+        border-radius: 999px;
+        overflow: hidden;
+        margin: 0.45rem 0 0.85rem 0;
+    }
+    .pres-progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--spp-blue) 0%, var(--spp-orange) 100%);
+        border-radius: 999px;
+        transition: width 0.25s ease;
+    }
 </style>
 """
 
@@ -330,7 +552,7 @@ def main() -> None:
         f'{CHEVRON_SVG}'
         f'<div class="spp-topbar-left">{logo_spp_html}</div>'
         f'<div class="spp-topbar-center">'
-        f'<div class="spp-topbar-title">Caracterização Territorial da Carteira SPP</div>'
+        f'<div class="spp-topbar-title">Caracterização Territorial da Carteira da São Paulo Parcerias</div>'
         f'<div class="spp-topbar-sub">Vitório Aflalo</div>'
         f'</div>'
         f'<div class="spp-topbar-right">'
@@ -346,7 +568,7 @@ def main() -> None:
         [
             "Mapa da Carteira",
             "Simulador de Terreno",
-            "Metodologia e Limitações",
+            "Metodologia",
         ]
     )
 

@@ -23,12 +23,12 @@ from src.app.data_loader import (
     render_explicacao_leigo,
 )
 
-# Labels quebrados em 2 linhas para exibição horizontal limpa no eixo X (sem rotação)
+# Labels para exibição horizontal limpa no eixo X (sem rotação)
 CLUSTER_LABELS_2L = {
-    "Centralidade Comercial e Conectividade": "Centralidade Comercial<br>e Conectividade",
-    "Polos Consolidados de Alta Renda": "Polos Consolidados<br>de Alta Renda",
-    "Periferias Urbanas Densas": "Periferias Urbanas<br>Densas",
-    "Extremos Desconectados e Mananciais": "Extremos Desconectados<br>e Mananciais",
+    "Centro Comercial": "Centro Comercial",
+    "Regiões de Alta Renda": "Regiões de<br>Alta Renda",
+    "Periferias Densas": "Periferias<br>Densas",
+    "Extremos do Município": "Extremos do<br>Município",
 }
 CLUSTER_ORDER_2L = [CLUSTER_LABELS_2L[c] for c in CLUSTER_ORDER_K4]
 CLUSTER_COLORS_2L = {CLUSTER_LABELS_2L[k]: v for k, v in CLUSTER_COLORS_K4.items()}
@@ -288,7 +288,7 @@ def _render_painel_analitico_carteira(df_filt: pd.DataFrame) -> None:
 
         with t_ind:
             opcoes_ind = {
-                m["label"].replace(" (IPTU 2026 — Externo)", " (IPTU 2026)"): m for m in FEATURE_META
+                m["label"].replace(" (IPTU 2026, Externo)", " (IPTU 2026)"): m for m in FEATURE_META
             }
             ind_label = st.selectbox(
                 "Indicador territorial para comparação",
@@ -376,7 +376,7 @@ def _render_painel_analitico_carteira(df_filt: pd.DataFrame) -> None:
             )
             st.plotly_chart(fig_heat_tip, width="stretch")
             st.caption(
-                "Cruzamento entre os perfis territoriais e a tipologia dos equipamentos — útil para identificar padrões de presença e lacunas na carteira."
+                "Cruzamento entre os perfis territoriais e a tipologia dos equipamentos, útil para identificar padrões de presença e lacunas na carteira."
             )
 
 
@@ -521,17 +521,18 @@ def render_tab_carteira() -> None:
                     estilo_mapa=estilo_carteira,
                     mostrar_contorno_sp=mostrar_contorno,
                 )
+                map_height = 568
                 st_folium(
                     mapa,
                     width=None,
-                    height=465,
-                    key=f"mapa_carteira_{mostrar_bacias}_{mostrar_contorno}_{len(df_filt)}_{estilo_carteira}",
+                    height=map_height,
+                    key=f"mapa_carteira_h{map_height}_{mostrar_bacias}_{mostrar_contorno}_{len(df_filt)}_{estilo_carteira}",
                     returned_objects=[],
                 )
 
     with col_dest:
         with st.container(border=True):
-            st.markdown('<div class="spp-section-label">★ Destaques</div>', unsafe_allow_html=True)
+            st.markdown('<div class="spp-section-label" style="margin-bottom:0.85rem;">★ Destaques</div>', unsafe_allow_html=True)
             if df_filt.empty:
                 st.caption("Ajuste os filtros ao lado para visualizar os indicadores do recorte.")
             else:
@@ -544,36 +545,40 @@ def render_tab_carteira() -> None:
 
                 st.markdown(
                     f"""
-                    <div class="spp-highlight-card" style="border-left: 4px solid {cor_top};">
-                        <div class="spp-highlight-title">Cluster predominante</div>
-                        <div class="spp-highlight-value" style="color:{cor_top};">{top_cluster}</div>
-                        <div class="spp-highlight-sub">{top_cluster_n} de {len(df_filt)} ativos ({top_cluster_n/len(df_filt)*100:.0f}%)</div>
-                    </div>
-                    <div class="spp-highlight-card">
-                        <div class="spp-highlight-title">Modalidade predominante</div>
-                        <div class="spp-highlight-value">{top_mod}</div>
-                        <div class="spp-highlight-sub">{top_mod_pct:.0f}% dos ativos</div>
-                    </div>
-                    <div style="margin-top:0.45rem;">
-                        <div class="spp-kpi-row">
-                            <span class="spp-kpi-label">Ativos no recorte</span>
-                            <span class="spp-kpi-value">{len(df_filt)}</span>
+                    <div style="display:flex; flex-direction:column; justify-content:space-between; min-height:656px;">
+                        <div>
+                            <div class="spp-highlight-card" style="border-left: 4px solid {cor_top}; padding: 1.1rem 1rem; margin-bottom: 1.0rem;">
+                                <div class="spp-highlight-title" style="font-size:0.9rem; margin-bottom:0.35rem;">Cluster predominante</div>
+                                <div class="spp-highlight-value" style="color:{cor_top}; font-size:1.28rem;">{top_cluster}</div>
+                                <div class="spp-highlight-sub" style="font-size:0.86rem; margin-top:0.3rem;">{top_cluster_n} de {len(df_filt)} ativos ({top_cluster_n/len(df_filt)*100:.0f}%)</div>
+                            </div>
+                            <div class="spp-highlight-card" style="padding: 1.1rem 1rem; margin-bottom: 0.6rem;">
+                                <div class="spp-highlight-title" style="font-size:0.9rem; margin-bottom:0.35rem;">Modalidade predominante</div>
+                                <div class="spp-highlight-value" style="font-size:1.22rem;">{top_mod}</div>
+                                <div class="spp-highlight-sub" style="font-size:0.86rem; margin-top:0.3rem;">{top_mod_pct:.0f}% dos ativos</div>
+                            </div>
                         </div>
-                        <div class="spp-kpi-row">
-                            <span class="spp-kpi-label">Parcerias</span>
-                            <span class="spp-kpi-value">{df_filt['Parceria'].nunique()}</span>
-                        </div>
-                        <div class="spp-kpi-row">
-                            <span class="spp-kpi-label">Renda Média</span>
-                            <span class="spp-kpi-value-blue">{formatar_valor(df_filt['renda_media_15min'].mean(), 'brl')}</span>
-                        </div>
-                        <div class="spp-kpi-row">
-                            <span class="spp-kpi-label">Valor m² IPTU</span>
-                            <span class="spp-kpi-value">{formatar_valor(df_filt['valor_m2_terreno_iptu_15min'].mean(), 'brl_m2')}</span>
-                        </div>
-                        <div class="spp-kpi-row">
-                            <span class="spp-kpi-label">% População em Vulnerabilidade</span>
-                            <span class="spp-kpi-value-blue">{formatar_valor(df_filt['prop_pop_alta_vulnerabilidade_15min'].mean(), 'pct1')}</span>
+                        <div style="display:flex; flex-direction:column; justify-content:space-between; flex:1; padding-top:0.45rem;">
+                            <div class="spp-kpi-row" style="padding:1.08rem 0.35rem;">
+                                <span class="spp-kpi-label" style="font-size:0.95rem;">Ativos no recorte</span>
+                                <span class="spp-kpi-value" style="font-size:1.72rem;">{len(df_filt)}</span>
+                            </div>
+                            <div class="spp-kpi-row" style="padding:1.08rem 0.35rem;">
+                                <span class="spp-kpi-label" style="font-size:0.95rem;">Parcerias</span>
+                                <span class="spp-kpi-value" style="font-size:1.72rem;">{df_filt['Parceria'].nunique()}</span>
+                            </div>
+                            <div class="spp-kpi-row" style="padding:1.08rem 0.35rem;">
+                                <span class="spp-kpi-label" style="font-size:0.95rem;">Renda Média</span>
+                                <span class="spp-kpi-value-blue" style="font-size:1.62rem;">{formatar_valor(df_filt['renda_media_15min'].mean(), 'brl')}</span>
+                            </div>
+                            <div class="spp-kpi-row" style="padding:1.08rem 0.35rem;">
+                                <span class="spp-kpi-label" style="font-size:0.95rem;">Valor m² IPTU</span>
+                                <span class="spp-kpi-value" style="font-size:1.72rem;">{formatar_valor(df_filt['valor_m2_terreno_iptu_15min'].mean(), 'brl_m2')}</span>
+                            </div>
+                            <div class="spp-kpi-row" style="padding:1.08rem 0.35rem;">
+                                <span class="spp-kpi-label" style="font-size:0.95rem;">% População em Vulnerabilidade</span>
+                                <span class="spp-kpi-value-blue" style="font-size:1.62rem;">{formatar_valor(df_filt['prop_pop_alta_vulnerabilidade_15min'].mean(), 'pct1')}</span>
+                            </div>
                         </div>
                     </div>
                     """,

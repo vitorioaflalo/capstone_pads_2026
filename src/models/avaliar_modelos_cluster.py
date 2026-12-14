@@ -332,10 +332,10 @@ def executar_avaliacao_completa():
     c_nob = k4_m.loc[rem, "renda_media_15min"].idxmax()
     c_per = [c for c in rem if c != c_nob][0]
     nomes_k4 = {
-        c_com: "Centralidade Comercial e Conectividade",
-        c_nob: "Polos Consolidados de Alta Renda",
-        c_per: "Periferias Urbanas Densas",
-        c_ext: "Extremos Desconectados e Mananciais",
+        c_com: "Centro Comercial",
+        c_nob: "Regiões de Alta Renda",
+        c_per: "Periferias Densas",
+        c_ext: "Extremos do Município",
     }
     df["nome_k4"] = df["cluster_k4"].map(nomes_k4)
     df["ppp_invest_num"] = pd.to_numeric(df["ppp_invest"], errors="coerce")

@@ -61,19 +61,19 @@ def nomear_clusters(df: pd.DataFrame, labels, k: int) -> dict:
         c_nob = m.loc[rem, "renda_media_15min"].idxmax()
         c_per = [c for c in rem if c != c_nob][0]
         return {
-            c_com: "Centralidade Comercial e Conectividade",
-            c_nob: "Polos Consolidados de Alta Renda",
-            c_per: "Periferias Urbanas Densas",
-            c_ext: "Extremos Desconectados e Mananciais",
+            c_com: "Centro Comercial",
+            c_nob: "Regiões de Alta Renda",
+            c_per: "Periferias Densas",
+            c_ext: "Extremos do Município",
         }
     if k == 5:
         r = m.loc[rem].sort_values("renda_media_15min", ascending=False).index.tolist()
         return {
-            c_com: "Centralidade Comercial e Conectividade",
-            r[0]: "Polos de Altíssima Renda",
+            c_com: "Centro Comercial",
+            r[0]: "Regiões de Altíssima Renda",
             r[1]: "Bairros de Classe Média Consolidada",
-            r[2]: "Periferias Urbanas Densas",
-            c_ext: "Extremos Desconectados e Mananciais",
+            r[2]: "Periferias Densas",
+            c_ext: "Extremos do Município",
         }
     raise ValueError("Batismo semântico definido apenas para K=4 e K=5.")
 
