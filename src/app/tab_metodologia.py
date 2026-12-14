@@ -854,7 +854,6 @@ SLIDE_RENDERERS = [
 def _init_pres_state() -> None:
     st.session_state.setdefault("pres_slide_idx", 0)
     st.session_state.setdefault("pres_nav_pill", SLIDE_LABELS[0])
-    st.session_state.setdefault("pres_modo", "Por etapa")
 
 
 def _ir_para_slide(idx: int) -> None:
@@ -901,38 +900,18 @@ def _render_popover_documentacao() -> None:
 def _render_apresentacao_fragment(df: pd.DataFrame) -> None:
     _init_pres_state()
 
-    # ── Barra superior: modo de visualização + acesso discreto aos PDFs ───────
-    top_l, top_m, top_r = st.columns([2.0, 1.5, 0.9], gap="small", vertical_alignment="center")
+    # ── Barra superior: título + acesso discreto aos PDFs ────────────────────
+    top_l, top_r = st.columns([3.5, 0.9], gap="small", vertical_alignment="center")
     with top_l:
         st.markdown(
             '<div class="spp-section-label" style="margin:0;">Apresentação do Produto e Metodologia</div>',
             unsafe_allow_html=True,
         )
-    with top_m:
-        modo = st.segmented_control(
-            "Modo de leitura",
-            options=["Por etapa", "Página única"],
-            default="Por etapa",
-            key="pres_modo",
-            label_visibility="collapsed",
-            width="stretch",
-        )
-        if modo is None:
-            modo = "Por etapa"
     with top_r:
         _render_popover_documentacao()
 
-    if modo == "Página única":
-        for idx, render_fn in enumerate(SLIDE_RENDERERS):
-            with st.container(border=True):
-                render_fn(df)
-            if idx < len(SLIDE_RENDERERS) - 1:
-                st.write("")
-        return
-
-    # ── Modo Apresentação (passo a passo) ─────────────────────────────────────
+    # ── Navegação por etapas ──────────────────────────────────────────────────
     idx = int(st.session_state["pres_slide_idx"])
-    # Garante sincronia do pill ao voltar do modo "Página única"
     if st.session_state.get("pres_nav_pill") != SLIDE_LABELS[idx]:
         st.session_state["pres_nav_pill"] = SLIDE_LABELS[idx]
 
