@@ -592,7 +592,7 @@ def _slide_3_como_funciona(df: pd.DataFrame) -> None:
     with st.expander("Detalhamento Técnico", expanded=False):
         st.markdown(
             """
-            - Padronização dos indicadores: Devido à heterogeneidade das escalas e distribuições dos 7 indicadores, aplicaram-se transformações para atenuação de outliers seguidas de padronização estatística (média zero e desvio-padrão unitário). Esse procedimento elimina o viés de magnitude das unidades de medida sobre os pesos do modelo.
+            - Padronização dos indicadores: Os 7 indicadores apresentam unidades de medida e distribuições heterogêneas (de valores monetários a distâncias em metros). Foram aplicadas transformações de escala para mitigar o impacto de valores extremos (outliers) e a padronização Z-score das variáveis, evitando que a magnitude das unidades distorça a ponderação no cálculo.
             - Controle de redundância e duplicatas: mantivemos apenas variáveis complementares entre si (sem duplicar informações como renda e valor do m² no treino) e ajustamos o modelo nas localizações únicas da carteira para não dar peso dobrado a um mesmo endereço.
             - Tratamento de vieses espaciais: paradas de ônibus muito próximas entre si (como baias dentro de terminais) são consolidadas, e terrenos na divisa municipal têm suas densidades calculadas apenas sobre a área dentro de São Paulo.
             - Agrupamento, comparação e segurança: os 7 indicadores são sintetizados em 3 eixos principais (que preservam mais de 80% da informação original), onde formamos os 4 perfis, buscamos os 3 ativos mais parecidos e verificamos se um novo terreno foge do padrão conhecido da carteira. Os testes completos de estabilidade estão disponíveis em Docs (PDF) no topo desta aba.
