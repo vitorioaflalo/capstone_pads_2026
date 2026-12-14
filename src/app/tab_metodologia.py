@@ -592,7 +592,7 @@ def _slide_3_como_funciona(df: pd.DataFrame) -> None:
     with st.expander("Detalhamento Técnico", expanded=False):
         st.markdown(
             """
-            - Padronização dos indicadores: os 7 indicadores têm escalas e distribuições muito diferentes (de R$ de renda a metros até o metrô). Aplicamos ajustes de escala para suavizar extremos e colocamos tudo na mesma régua estatística (média zero e mesmo peso), garantindo que nenhuma variável domine o cálculo apenas pela sua unidade de medida.
+            - Padronização dos indicadores: Devido à heterogeneidade das escalas e distribuições dos 7 indicadores, aplicaram-se transformações para atenuação de outliers seguidas de padronização estatística (média zero e desvio-padrão unitário). Esse procedimento elimina o viés de magnitude das unidades de medida sobre os pesos do modelo.
             - Controle de redundância e duplicatas: mantivemos apenas variáveis complementares entre si (sem duplicar informações como renda e valor do m² no treino) e ajustamos o modelo nas localizações únicas da carteira para não dar peso dobrado a um mesmo endereço.
             - Tratamento de vieses espaciais: paradas de ônibus muito próximas entre si (como baias dentro de terminais) são consolidadas, e terrenos na divisa municipal têm suas densidades calculadas apenas sobre a área dentro de São Paulo.
             - Agrupamento, comparação e segurança: os 7 indicadores são sintetizados em 3 eixos principais (que preservam mais de 80% da informação original), onde formamos os 4 perfis, buscamos os 3 ativos mais parecidos e verificamos se um novo terreno foge do padrão conhecido da carteira. Os testes completos de estabilidade estão disponíveis em Docs (PDF) no topo desta aba.
@@ -731,17 +731,6 @@ def _slide_5_valor_spp(df: pd.DataFrame) -> None:
     st.markdown(
         f'<div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; align-items:stretch;">'
         f'{casos_html}</div>',
-        unsafe_allow_html=True,
-    )
-
-    st.markdown(
-        """
-        <div class="pres-callout-orange" style="margin-top:0.35rem;">
-            Roteiro rápido para ver ao vivo nas outras abas:<br>
-            • Na aba Mapa da Carteira, filtre por Parques ou Terminais de Ônibus para ver como a mesma tipologia se espalha pelos 4 perfis.<br>
-            • Na aba Simulador de Terreno, clique livremente no mapa para ver a classificação e os 3 pares reais em tempo real.
-        </div>
-        """,
         unsafe_allow_html=True,
     )
 
