@@ -257,10 +257,15 @@ def get_contorno_sp_geojson() -> dict | None:
     """
     Gera e cacheia o contorno simplificado do Município de São Paulo em WGS84 (~15 KB)
     para exibição leve de divisa municipal nos mapas das Abas 1 e 2.
+    Usa preferencialmente o GeoParquet leve `sp_union.parquet` (compatível com nuvem).
     """
     try:
-        gdf_set = load_setores_sp()
-        union_geom = gdf_set.geometry.union_all()
+        sp_union_path = Path("artifacts/spatial/camadas_simulador/sp_union.parquet")
+        if sp_union_path.exists():
+            union_geom = gpd.read_parquet(sp_union_path).geometry.iloc[0]
+        else:
+            gdf_set = load_setores_sp()
+            union_geom = gdf_set.geometry.union_all()
         contorno_wgs = (
             gpd.GeoSeries([union_geom], crs=TARGET_CRS)
             .to_crs("EPSG:4326")

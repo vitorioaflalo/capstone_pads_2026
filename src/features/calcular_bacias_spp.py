@@ -77,12 +77,37 @@ def deduplicar_pontos_espaciais(gdf_pts: gpd.GeoDataFrame, raio_m: float = BUS_D
     )
 
 
-def carregar_camadas() -> dict:
+CAMADAS_CACHE_DIR = "artifacts/spatial/camadas_simulador"
+
+
+def carregar_camadas(prefer_cache: bool = True) -> dict:
     """
     Carrega UMA vez todas as camadas espaciais/tabulares usadas no cálculo de features
     (fonte única: `src.etl.load_spatial`). Reutilizável por batch, sensibilidade (V2) e
     extração de ponto único (Streamlit).
+
+    Quando `prefer_cache=True` e o pacote compactado em `artifacts/spatial/camadas_simulador/`
+    existe, carrega diretamente dos GeoParquets (muito mais rápido e compatível com deploy
+    em nuvem sem a pasta bruta `data/`).
     """
+    cache_files = {
+        k: os.path.join(CAMADAS_CACHE_DIR, f"{k}.parquet")
+        for k in ("setores", "alta_cap", "onibus", "onibus_dedup", "cultura", "uso", "sp_union")
+    }
+    if prefer_cache and all(os.path.exists(p) for p in cache_files.values()):
+        uso = gpd.read_parquet(cache_files["uso"])
+        sp_union_gdf = gpd.read_parquet(cache_files["sp_union"])
+        return {
+            "setores": gpd.read_parquet(cache_files["setores"]),
+            "sp_union": sp_union_gdf.geometry.iloc[0],
+            "alta_cap": gpd.read_parquet(cache_files["alta_cap"]),
+            "onibus": gpd.read_parquet(cache_files["onibus"]),
+            "onibus_dedup": gpd.read_parquet(cache_files["onibus_dedup"]),
+            "cultura": gpd.read_parquet(cache_files["cultura"]),
+            "uso": uso,
+            "has_iptu": "area_con_com" in uso.columns,
+        }
+
     df_censo = pd.read_parquet("data/consolidado_ibge/consolidado_ibge_setores_sp.parquet")
     df_censo["CD_SETOR"] = df_censo["CD_SETOR"].astype(str).str.strip()
 
